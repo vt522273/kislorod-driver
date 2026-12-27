@@ -357,13 +357,13 @@ async function bootApp(){
   }catch(e){console.warn('profiles err:',e);}
 
   try{
-    let pts=await sbRest(`user_points?user_id=eq.${USER.id}&order=name.asc`);
-    if(!pts||!pts.length){
-      const rows=SEED_POINTS.map(p=>({user_id:USER.id,point_id:p.id,name:p.name,short_goal:p.short_goal,category:p.category,role:p.role,address:p.address,geo_address:p.geo_address,phone:p.phone,lat:p.lat,lon:p.lon}));
-      for(let i=0;i<rows.length;i+=40)await sbRest('user_points',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify(rows.slice(i,i+40))});
-      pts=await sbRest(`user_points?user_id=eq.${USER.id}&order=name.asc`);
+    const rowsPts=await sbRest(`user_points?user_id=eq.${USER.id}&limit=1`);
+    let pts=rowsPts?.[0]?.points_json;
+    if(!Array.isArray(pts)||!pts.length){
+      pts=[...SEED_POINTS];
+      await sbRest('user_points?on_conflict=user_id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:USER.id,points_json:pts,updated_at:new Date().toISOString()})});
     }
-    ST.points=(pts&&pts.length)?pts.map(r=>({...r,id:r.point_id})):[...SEED_POINTS];
+    ST.points=pts.map((r,i)=>({...r,id:r.id||r.point_id||('pt_'+i)}));
   }catch(e){console.warn('points err:',e);ST.points=[...SEED_POINTS];syncLbl.textContent='⚠ Офлайн';}
 
   try{ST.shifts=await sbRest(`user_shifts?user_id=eq.${USER.id}&order=shift_date.desc&limit=50`)||[];}catch{ST.shifts=[];}
@@ -532,12 +532,18 @@ function editDb(id){const p=ST.points.find(x=>x.id===id);if(!p)return;EDIT_ID=id
 async function geoDb(){const c=await geocode(fGeo.value||fAddr.value);if(c){fLat.value=c[0];fLon.value=c[1];toast('GPS найден','ok');}}
 async function geoHome(){const c=await geocode(pHome.value);if(c){pLat.value=c[0];pLon.value=c[1];toast('GPS дома найден','ok');}}
 async function saveDb(){
-  const pid=EDIT_ID||'pt_'+Date.now(),row={user_id:USER.id,point_id:pid,category:fCat.value,name:fName.value.trim(),short_goal:fShort.value.trim()||fName.value.trim(),address:fAddr.value.trim(),geo_address:fGeo.value.trim()||fAddr.value.trim(),lat:parseFloat(fLat.value)||null,lon:parseFloat(fLon.value)||null};
-  await sbRest('user_points?on_conflict=user_id,point_id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(row)});
-  const i=ST.points.findIndex(x=>x.id===pid);const item={...row,id:pid};if(i>=0)ST.points[i]=item;else ST.points.push(item);
-  renderDb();renderPicker();toast('Сохранено в базе','ok');
+  const pid=EDIT_ID||'pt_'+Date.now();
+  const item={id:pid,point_id:pid,category:fCat.value,name:fName.value.trim(),short_goal:fShort.value.trim()||fName.value.trim(),address:fAddr.value.trim(),geo_address:fGeo.value.trim()||fAddr.value.trim(),lat:parseFloat(fLat.value)||null,lon:parseFloat(fLon.value)||null};
+  const i=ST.points.findIndex(x=>x.id===pid);if(i>=0)ST.points[i]=item;else ST.points.push(item);
+  await sbRest('user_points?on_conflict=user_id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:USER.id,points_json:ST.points,updated_at:new Date().toISOString()})});
+  EDIT_ID=pid;renderDb();renderPicker();toast('Сохранено в базе','ok');
 }
-async function delDb(){if(!EDIT_ID)return;await sbRest(`user_points?user_id=eq.${USER.id}&point_id=eq.${EDIT_ID}`,{method:'DELETE'});ST.points=ST.points.filter(x=>x.id!==EDIT_ID);newDb();renderDb();renderPicker();toast('Удалено','ok');}
+async function delDb(){
+  if(!EDIT_ID)return;
+  ST.points=ST.points.filter(x=>x.id!==EDIT_ID);
+  await sbRest('user_points?on_conflict=user_id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:USER.id,points_json:ST.points,updated_at:new Date().toISOString()})});
+  newDb();renderDb();renderPicker();toast('Удалено','ok');
+}
 
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 (async()=>{const raw=localStorage.getItem('kislorod_sb_sess');if(raw){try{const d=JSON.parse(raw);SESSION=d.session;USER=d.user;await bootApp();}catch{localStorage.removeItem('kislorod_sb_sess');}}})();
