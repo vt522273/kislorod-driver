@@ -286,7 +286,7 @@ let MODE = 'login', SESSION = null, USER = null, CAT = 'Все', PEND = null, ED
 let ST = {profile:{driver_name:'Титовец М. Б.',car_model:'Лада Ларгус',plate:'',home_address:'Дом, г. Иваново, ул. Шуйская, д. 21а',home_lat:57.0003,home_lon:40.9739,auto_home_start:true,opt_mode:'smart_local',fuel_norm:8.8}, points:[], shifts:[], route:[], shift:{date:'',start_time:'07:00',end_time:'16:30',hours:'9.5',odo_start:'',odo_end:'',fuel_liters:'',fuel_price:'',fuel_cost:''}};
 
 function toast(m,t=''){const d=document.createElement('div');d.className='toast '+t;d.textContent=m;document.getElementById('toasts').appendChild(d);setTimeout(()=>d.remove(),2800);}
-function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[m]));}
+function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
 function todayStr(){const d=new Date();return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;}
 
 async function sbAuth(path,body){const r=await fetch(`${SB_URL}/auth/v1/${path}`,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.msg||j.error_description||j.message||'Ошибка входа');return j;}
