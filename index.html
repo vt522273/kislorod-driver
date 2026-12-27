@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#00ACE0">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>Кислород — Помощник водителя</title>
+<style>
+  :root{--cyan:#00ACE0;--navy:#085894;--bg:#F6F9FC;--card:#FFF;--border:#E2ECF3;--input:#F2F6FA;--text:#162433;--muted:#66798D;--ok:#12A16B;--yandex:#FFCC00;--danger:#DC3545;--ret:#5B21B6;--ret-bg:#F3F0FF;--r:16px}
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;overflow-x:hidden}
+  .auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(155deg,#E8F8FD,#F6F9FC 60%,#ECF8F8)}
+  .auth-card{width:100%;max-width:410px;background:#FFF;border:1px solid var(--border);border-radius:22px;padding:24px 20px;box-shadow:0 16px 44px rgba(8,88,148,.12)}
+  .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--input);padding:4px;border-radius:12px;margin:14px 0}
+  .tab{border:none;background:transparent;padding:9px;border-radius:9px;font-weight:700;color:var(--muted);cursor:pointer}
+  .tab.active{background:#FFF;color:var(--navy)}
+  .app{display:none;min-height:100vh;flex-direction:column}
+  .app.on{display:flex}
+  .hdr{position:sticky;top:0;z-index:30;background:#FFF;border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .nav{display:flex;gap:6px;flex-wrap:wrap}
+  .nav button{border:none;background:transparent;padding:8px 13px;border-radius:999px;font-weight:700;color:var(--text);cursor:pointer}
+  .nav button.active{background:#E8F8FD;color:var(--navy)}
+  .main{max-width:1380px;width:100%;margin:0 auto;padding:14px 14px 36px;flex:1}
+  .page{display:none}.page.active{display:block}
+  .grid2{display:grid;grid-template-columns:380px 1fr;gap:14px;align-items:start}
+  .stack{display:flex;flex-direction:column;gap:14px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px 16px;box-shadow:0 2px 10px rgba(8,88,148,.04)}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:8px;border-bottom:1px solid #EEF4F8}
+  .title{font-weight:800;color:var(--navy);font-size:15px}
+  .sub{font-size:12px;color:var(--muted)}
+  .field label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin-bottom:4px}
+  .input,.select{width:100%;background:var(--input);border:1.5px solid transparent;border-radius:12px;padding:10px 12px;font-size:14px;color:var(--text);outline:none;min-height:42px}
+  .input:focus,.select:focus{background:#FFF;border-color:var(--cyan)}
+  .btn{border:none;border-radius:999px;padding:9px 15px;font-size:13px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;white-space:nowrap}
+  .btn-cyan{background:var(--cyan);color:#FFF}.btn-navy{background:var(--navy);color:#FFF}.btn-ok{background:var(--ok);color:#FFF}.btn-ya{background:var(--yandex);color:#18181B}.btn-soft{background:var(--input);color:var(--navy);border:1px solid var(--border)}.btn-ret{background:var(--ret-bg);color:var(--ret)}.btn-del{background:#FEF1F2;color:var(--danger)}.btn-sm{padding:6px 11px;font-size:12px;min-height:34px}
+  .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .home-box{background:#F0FBF6;border:1px solid #B7EBD2;border-radius:12px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#0B6B46}
+  .list{max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;background:#FFF}
+  .item{padding:10px 12px;border-bottom:1px solid #F0F5F9;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+  .item:hover{background:#F4FBFE}
+  .leg-h{padding:8px 12px;border-radius:12px 12px 0 0;font-size:12px;font-weight:800;display:flex;justify-content:space-between}
+  .leg-out{background:#E8F8FD;color:var(--navy)}.leg-ret{background:var(--ret-bg);color:var(--ret)}
+  .tbl-wrap{border:1px solid var(--border);border-radius:0 0 12px 12px;overflow-x:auto;background:#FFF;margin-bottom:10px}
+  table{width:100%;border-collapse:collapse}th,td{padding:8px 9px;border-bottom:1px solid #F0F5F9;font-size:13px;text-align:left}th{background:#F7FAFC;color:var(--muted);font-size:11px}
+  .eta{background:#E8F1FB;color:var(--navy);padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700}
+  .depart{margin-top:10px;background:#F0F7FF;border:1.5px solid #B9D8F8;border-radius:14px;padding:12px}
+  .depart-g{display:grid;grid-template-columns:1.5fr 1fr .8fr auto;gap:8px;align-items:end}
+  .depart-out{margin-top:9px;background:#FFF;border:1px solid #D1E4F8;border-radius:11px;padding:10px;display:none}
+  .form-g{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
+  .modal-bg{position:fixed;inset:0;background:rgba(8,42,74,.48);display:none;align-items:center;justify-content:center;padding:14px;z-index:100}
+  .modal-bg.open{display:flex}
+  .modal{background:#FFF;border-radius:20px;width:100%;max-width:480px;overflow:hidden}
+  .toast-box{position:fixed;right:14px;bottom:14px;z-index:200;display:flex;flex-direction:column;gap:7px}
+  .toast{background:var(--navy);color:#FFF;padding:10px 15px;border-radius:12px;font-size:13px;font-weight:600}.toast.ok{background:var(--ok)}.toast.err{background:var(--danger)}
+  @media(max-width:900px){.grid2{grid-template-columns:1fr}.depart-g{grid-template-columns:1fr 1fr}.form-g{grid-template-columns:1fr 1fr}}
+  @media(max-width:560px){.depart-g{grid-template-columns:1fr}.input,.select{font-size:16px}}
+</style>
+</head>
+<body>
+
+<div class="auth-wrap" id="authWrap">
+  <div class="auth-card">
+    <div style="text-align:center;margin-bottom:10px">
+      <img src="./icon-192.png" style="width:60px;height:60px;border-radius:15px" alt="O2">
+      <h2 style="color:var(--navy);margin-top:8px">Кислород • Водитель</h2>
+      <div class="sub">Вход и синхронизация между ПК, планшетом и телефоном</div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tLog" onclick="setMode('login')">Вход</button>
+      <button class="tab" id="tReg" onclick="setMode('register')">Регистрация</button>
+    </div>
+    <div id="authErr" style="color:var(--danger);font-size:12.5px;font-weight:700;margin-bottom:8px;display:none"></div>
+    <form onsubmit="authSubmit(event)" style="display:flex;flex-direction:column;gap:10px">
+      <div class="field"><label>Email (логин для синхронизации)</label><input id="aEmail" class="input" type="email" required placeholder="driver@kislorod.local"></div>
+      <div class="field"><label>Пароль</label><input id="aPass" class="input" type="password" required placeholder="мин. 6 символов"></div>
+      <div id="regBox" style="display:none;flex-direction:column;gap:10px">
+        <div class="field"><label>Ф.И.О. водителя</label><input id="aDriver" class="input" placeholder="Титовец М. Б."></div>
+        <div class="field"><label>Дом водителя (точка старта)</label><input id="aHome" class="input" value="Дом, г. Иваново, ул. Шуйская, д. 21а"></div>
+      </div>
+      <button class="btn btn-cyan" id="aBtn" type="submit">Войти</button>
+    </form>
+  </div>
+</div>
+
+<div class="app" id="app">
+  <header class="hdr">
+    <div class="row">
+      <img src="./icon-192.png" style="width:32px;height:32px;border-radius:9px" alt="O2">
+      <div><div class="title">Кислород</div><div class="sub" id="whoSub">—</div></div>
+    </div>
+    <nav class="nav">
+      <button class="active" data-p="route" onclick="goPage('route')">🗺 Маршрут</button>
+      <button data-p="archive" onclick="goPage('archive')">📚 Архив</button>
+      <button data-p="db" onclick="goPage('db')">👥 База</button>
+      <button data-p="settings" onclick="goPage('settings')">⚙ Дом / Настройки</button>
+    </nav>
+    <div class="row">
+      <span id="syncLbl" class="sub" style="color:var(--ok);font-weight:700">☁ Онлайн</span>
+      <button class="btn btn-soft btn-sm" onclick="signOut()">Выйти</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section id="page-route" class="page active">
+      <div class="grid2">
+        <div class="card">
+          <div class="head"><div><div class="title">1. Врачи, филиалы, АЗС</div><div class="sub">Клик → выбор «Туда» / «Обратно»</div></div></div>
+          <div class="home-box">
+            <span id="homeTxt">🏠 Дом: —</span>
+            <button class="btn btn-ok btn-sm" onclick="putHomeStart()">+ В старт</button>
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <input id="qInput" class="input" style="flex:1" placeholder="Поиск..." oninput="renderPicker()" onkeydown="if(event.key==='Enter')searchOnline()">
+            <button class="btn btn-cyan btn-sm" onclick="searchOnline()">🌐</button>
+          </div>
+          <div class="row" style="margin-bottom:8px">
+            <button class="btn btn-soft btn-sm" onclick="quickQ('АЗС')">⛽ АЗС</button>
+            <button class="btn btn-soft btn-sm" onclick="quickQ('Автомойка')">🧽 Мойка</button>
+            <button class="btn btn-soft btn-sm" onclick="setCat('Врач')">Врачи</button>
+            <button class="btn btn-soft btn-sm" onclick="setCat('Все')">Все</button>
+          </div>
+          <div id="onlineBox" style="display:none;border:1px solid #9BD8EE;border-radius:12px;margin-bottom:8px;max-height:190px;overflow-y:auto;background:#F6FCFF"></div>
+          <div class="list" id="pickerList"></div>
+          <button class="btn btn-soft" style="width:100%;margin-top:10px" onclick="openCustomPt()">+ Разовая точка</button>
+        </div>
+
+        <div class="stack">
+          <div class="card">
+            <div class="head">
+              <div><div class="title">2. Маршрут дня (<span id="rCnt">0</span>/15)</div><div class="sub">Отдельно «Туда» и «Обратно»</div></div>
+              <div class="row">
+                <button class="btn btn-ret btn-sm" onclick="copyDocsReturn()">🔄 Врачей в «Обратно»</button>
+                <button class="btn btn-del btn-sm" onclick="clearRoute()">Очистить</button>
+              </div>
+            </div>
+            <div id="legsWrap"></div>
+          </div>
+
+          <div class="card">
+            <div class="head"><div class="title">3. Оптимизация, время выезда и Карты</div></div>
+            <div class="row" style="margin-bottom:8px">
+              <select id="optMode" class="select" style="max-width:260px" onchange="saveProfile({opt_mode:this.value})">
+                <option value="smart_local">Умный: город → область</option>
+                <option value="trp">Быстрая доставка</option>
+                <option value="tsp">Минимум км</option>
+              </select>
+              <label class="row" style="font-size:12.5px;font-weight:600"><input type="checkbox" id="fixStart" checked onchange="renderRoute();saveDraft()"> Старт</label>
+              <label class="row" style="font-size:12.5px;font-weight:600"><input type="checkbox" id="fixEnd" onchange="renderRoute();saveDraft()"> Финиш</label>
+            </div>
+            <div class="row">
+              <button class="btn btn-cyan" id="btnOpt" onclick="optimizeRoute()">⚡ Построить маршрут</button>
+              <button class="btn btn-ya" onclick="openMaps('all')">🗺 Карты</button>
+              <button class="btn btn-soft btn-sm" onclick="openMaps('outbound')">➡ Туда</button>
+              <button class="btn btn-ret btn-sm" onclick="openMaps('return')">⬅ Обратно</button>
+              <button class="btn btn-soft btn-sm" onclick="openLinkModal()">📱 Ссылка на телефон</button>
+            </div>
+            <div id="optMsg" class="sub" style="margin-top:8px;font-weight:600;color:var(--navy)"></div>
+
+            <div class="depart">
+              <div class="title" style="font-size:13.5px;margin-bottom:8px">⏰ Во сколько выехать из дома, чтобы привезти врача вовремя?</div>
+              <div class="depart-g">
+                <div class="field"><label>Врач / точка</label><select id="depTarget" class="select"></select></div>
+                <div class="field"><label>Нужно быть к</label><input id="depTime" class="input" type="time" value="09:00"></div>
+                <div class="field"><label>Запас, мин</label><input id="depBuf" class="input" type="number" value="10" min="0" max="120"></div>
+                <button class="btn btn-navy" id="btnDep" onclick="calcDepart()">Рассчитать</button>
+              </div>
+              <div class="depart-out" id="depOut"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="head"><div class="title">4. Смена, заправка и Excel</div></div>
+            <div class="form-g">
+              <div class="field"><label>Дата</label><input id="sDate" class="input" oninput="saveDraft()"></div>
+              <div class="field"><label>Начало</label><input id="sStart" class="input" value="07:00" oninput="saveDraft()"></div>
+              <div class="field"><label>Конец</label><input id="sEnd" class="input" value="16:30" oninput="saveDraft()"></div>
+              <div class="field"><label>Часы</label><input id="sHours" class="input" value="9.5" oninput="saveDraft()"></div>
+              <div class="field"><label>Одометр старт</label><input id="odo1" class="input" type="number" oninput="calcKm();saveDraft()"></div>
+              <div class="field"><label>Одометр финиш</label><input id="odo2" class="input" type="number" oninput="calcKm();saveDraft()"></div>
+              <div class="field"><label>Пробег, км</label><input id="kmOut" class="input" readonly value="—"></div>
+              <div class="field"><label>Норма л/100</label><input id="fNorm" class="input" type="number" step="0.1" onchange="saveProfile({fuel_norm:this.value})"></div>
+              <div class="field"><label>Заправлено, л</label><input id="fLit" class="input" type="number" step="0.01" oninput="calcFuel();saveDraft()"></div>
+              <div class="field"><label>Цена за 1 л</label><input id="fPrice" class="input" type="number" step="0.01" oninput="calcFuel();saveDraft()"></div>
+              <div class="field"><label>Сумма, руб.</label><input id="fCost" class="input" type="number" step="0.01" oninput="saveDraft()"></div>
+            </div>
+            <div class="row">
+              <button class="btn btn-ok" onclick="saveShift()">💾 Сохранить день в облако</button>
+              <button class="btn btn-cyan" onclick="exportCsvShift()">📄 Скачать отчёт (.csv для Excel)</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-archive" class="page">
+      <div class="card"><div class="head"><div class="title">Облачный архив смен</div></div><div id="archWrap"></div></div>
+    </section>
+
+    <section id="page-db" class="page">
+      <div class="grid2">
+        <div class="card">
+          <div class="head"><div class="title">База (<span id="dbCnt">0</span>)</div><button class="btn btn-cyan btn-sm" onclick="newDb()">+ Новая</button></div>
+          <input id="dbQ" class="input" style="margin-bottom:8px" placeholder="Поиск..." oninput="renderDb()">
+          <div class="list" id="dbList"></div>
+        </div>
+        <div class="card">
+          <div class="head"><div class="title">Карточка</div></div>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <select id="fCat" class="select"><option>Врач</option><option>МЦ / Филиал</option><option>АЗС / Мойка</option><option>Офис / Прочее</option></select>
+            <input id="fName" class="input" placeholder="ФИО / Название">
+            <input id="fShort" class="input" placeholder="Цель (напр. Заправка)">
+            <input id="fAddr" class="input" placeholder="Адрес">
+            <input id="fGeo" class="input" placeholder="Адрес для карт">
+            <div class="row"><input id="fLat" class="input" style="flex:1" placeholder="Широта"><input id="fLon" class="input" style="flex:1" placeholder="Долгота"></div>
+            <button class="btn btn-ya" onclick="geoDb()">🌍 Найти GPS</button>
+            <button class="btn btn-ok" onclick="saveDb()">💾 Сохранить</button>
+            <button class="btn btn-del" id="btnDelDb" style="display:none" onclick="delDb()">Удалить</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="page-settings" class="page">
+      <div class="card" style="max-width:720px;display:flex;flex-direction:column;gap:10px">
+        <div class="title">Дом водителя и реквизиты</div>
+        <div class="field"><label>🏠 Адрес дома (старт)</label><input id="pHome" class="input"></div>
+        <div class="row"><input id="pLat" class="input" style="flex:1" placeholder="lat"><input id="pLon" class="input" style="flex:1" placeholder="lon"><button class="btn btn-ya btn-sm" onclick="geoHome()">🌍 GPS дома</button></div>
+        <label class="row" style="font-size:13px"><input type="checkbox" id="pAuto"> Автодобавлять дом в старт нового дня</label>
+        <div class="field"><label>Водитель (Ф.И.О.)</label><input id="pDriver" class="input"></div>
+        <div class="row"><input id="pCar" class="input" style="flex:1" placeholder="Авто"><input id="pPlate" class="input" style="flex:1" placeholder="Госномер"></div>
+        <button class="btn btn-ok" onclick="saveAllSettings()">💾 Сохранить в облако</button>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal-bg" id="dirModal">
+  <div class="modal">
+    <div class="head" style="padding:14px 16px"><div class="title" id="dirTitle">Куда добавить?</div><button class="btn btn-soft btn-sm" onclick="closeDir()">×</button></div>
+    <div style="padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+      <button class="btn btn-cyan" onclick="addDir('both')">🔄 «Туда» и «Обратно»</button>
+      <button class="btn btn-soft" onclick="addDir('outbound')">➡ Только «Туда»</button>
+      <button class="btn btn-ret" onclick="addDir('return')">⬅ Только «Обратно»</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="linkModal">
+  <div class="modal">
+    <div class="head" style="padding:14px 16px"><div class="title">Ссылка на телефон</div><button class="btn btn-soft btn-sm" onclick="closeLink()">×</button></div>
+    <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
+      <div class="row" style="justify-content:space-between"><div><strong>➡ Туда</strong><div class="sub" id="lOut">0</div></div><div class="row"><button class="btn btn-cyan btn-sm" onclick="copyScope('outbound')">Копировать</button><button class="btn btn-ya btn-sm" onclick="openMaps('outbound');closeLink()">Открыть</button></div></div>
+      <div class="row" style="justify-content:space-between"><div><strong>🔄 Туда — обратно</strong><div class="sub" id="lAll">0</div></div><div class="row"><button class="btn btn-cyan btn-sm" onclick="copyScope('all')">Копировать</button><button class="btn btn-ya btn-sm" onclick="openMaps('all');closeLink()">Открыть</button></div></div>
+      <div class="row" style="justify-content:space-between"><div><strong>⬅ Обратно</strong><div class="sub" id="lRet">0</div></div><div class="row"><button class="btn btn-cyan btn-sm" onclick="copyScope('return')">Копировать</button><button class="btn btn-ya btn-sm" onclick="openMaps('return');closeLink()">Открыть</button></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="ptModal">
+  <div class="modal">
+    <div class="head" style="padding:14px 16px"><div class="title">Точка</div><button class="btn btn-soft btn-sm" onclick="closePt()">×</button></div>
+    <div style="padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+      <input id="pmAddr" class="input" placeholder="Адрес">
+      <input id="pmGoal" class="input" placeholder="Цель">
+      <input id="pmGeo" class="input" placeholder="Адрес для карт">
+      <select id="pmLeg" class="select"><option value="outbound">➡ Туда</option><option value="both">🔄 Туда и Обратно</option><option value="return">⬅ Обратно</option></select>
+      <button class="btn btn-cyan" onclick="savePt()">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast-box" id="toasts"></div>
+
+<script>
+const SB_URL = "https://jppalkayedhgancibfkp.supabase.co";
+const SB_KEY = "sb_publishable_6DZCkd45tTtusOtRSbD1TQ_UhM4jj-1";
+const SEED_POINTS = [{"id": "doc_1", "name": "Адрианова Мария Александровна", "short_goal": "Адрианова", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89203582428", "lat": null, "lon": null}, {"id": "doc_2", "name": "Баранов Шамаиль Беньяминович", "short_goal": "Баранов", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89051093533", "lat": null, "lon": null}, {"id": "doc_3", "name": "Безирова Лаура Хасановна", "short_goal": "Безирова", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89298846007", "lat": null, "lon": null}, {"id": "doc_4", "name": "Белова Варвара Евгеньевна", "short_goal": "Белова", "category": "Врач", "role": "Авто нет", "address": "ул. 1-я Полевая, д. 35а (обл. больн.)", "geo_address": "Иваново, ул. 1-я Полевая 35а", "phone": "89631515915", "lat": null, "lon": null}, {"id": "doc_5", "name": "Белякович Алина Олеговна", "short_goal": "Белякович", "category": "Врач", "role": "Авто нет", "address": "Шереметевский пр-т, д. 117 (3 подъезд)", "geo_address": "Иваново, Шереметевский проспект 117", "phone": "89203401715", "lat": null, "lon": null}, {"id": "doc_6", "name": "Березина Анна Михайловна", "short_goal": "Березина", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89158300170", "lat": null, "lon": null}, {"id": "doc_7", "name": "Бирюков Евгений Андреевич", "short_goal": "Бирюков", "category": "Врач", "role": "Авто нет", "address": "Кохомское шоссе, д. 18", "geo_address": "Иваново, Кохомское шоссе 18", "phone": "89158488749", "lat": null, "lon": null}, {"id": "doc_8", "name": "Бойцова Алиса Витальевна", "short_goal": "Бойцова", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89051058916", "lat": null, "lon": null}, {"id": "doc_9", "name": "Болотова Анна Владимировна", "short_goal": "Болотова", "category": "Врач", "role": "Авто есть", "address": "ул. Маршала Василевского, д. 9", "geo_address": "Иваново, ул. Маршала Василевского 9", "phone": "89203551383", "lat": null, "lon": null}, {"id": "doc_10", "name": "Борисова Ирина Витальевна", "short_goal": "Борисова", "category": "Врач", "role": "Авто нет", "address": "ул. 1-я Газетная, д. 15", "geo_address": "Иваново, ул. 1-я Газетная 15", "phone": "89106950267", "lat": null, "lon": null}, {"id": "doc_11", "name": "Бочкова Елена Александровна", "short_goal": "Бочкова", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89109819901", "lat": null, "lon": null}, {"id": "doc_12", "name": "Брагина Дарья Владимировна", "short_goal": "Брагина", "category": "Врач", "role": "Авто нет", "address": "ул. Громобоя, д. 58, кв. 8 (Кислород-Громобоя)", "geo_address": "Иваново, ул. Громобоя 58", "phone": "89065108144", "lat": null, "lon": null}, {"id": "doc_13", "name": "Варенцов Евгений Анатольевич", "short_goal": "Варенцов", "category": "Врач", "role": "Авто есть", "address": "ул. Генерала Хлебникова, д. 10, под. 3", "geo_address": "Иваново, ул. Генерала Хлебникова 10", "phone": "89109818987", "lat": null, "lon": null}, {"id": "doc_14", "name": "Варников Никита Андреевич", "short_goal": "Варников", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "", "lat": null, "lon": null}, {"id": "doc_15", "name": "Ветошкина Ксения Олеговна", "short_goal": "Ветошкина", "category": "Врач", "role": "Авто есть", "address": "ул. Ташкентская, д. 94а (Кислород-Громобоя)", "geo_address": "Иваново, ул. Ташкентская 94а", "phone": "89502459575", "lat": null, "lon": null}, {"id": "doc_16", "name": "Волкова Анна Владимировна", "short_goal": "Волкова", "category": "Врач", "role": "маммолог • Авто нет", "address": "ул. Дениса Давыдова, д. 14", "geo_address": "Иваново, ул. Дениса Давыдова 14", "phone": "89203463968", "lat": null, "lon": null}, {"id": "doc_17", "name": "Гасанова Диана Данияловна", "short_goal": "Гасанова", "category": "Врач", "role": "Авто нет (2-й адрес: ул. Любимова, 1)", "address": "ул. Куконковых, д. 78 / ул. Любимова, д. 1", "geo_address": "Иваново, ул. Куконковых 78", "phone": "", "lat": null, "lon": null}, {"id": "doc_18", "name": "Голубева Ксения Олеговна", "short_goal": "Голубева", "category": "Врач", "role": "Авто есть", "address": "П. О. 14, д. 309", "geo_address": "Иваново, 14-е почтовое отделение, 309", "phone": "89106826057", "lat": null, "lon": null}, {"id": "doc_19", "name": "Горелов Иван Александрович", "short_goal": "Горелов", "category": "Врач", "role": "уролог • Авто нет", "address": "ул. Саранская, д. 41", "geo_address": "Иваново, ул. Саранская 41", "phone": "89632151556", "lat": null, "lon": null}, {"id": "doc_20", "name": "Грязнова Алена Валерьевна", "short_goal": "Грязнова", "category": "Врач", "role": "Авто нет", "address": "г. Кохма, ул. Московская, д. 43 (ранее: 47)", "geo_address": "Кохма, ул. Московская 43", "phone": "89106919808", "lat": null, "lon": null}, {"id": "doc_21", "name": "Гусева Юлия Александровна", "short_goal": "Гусева", "category": "Врач", "role": "Авто есть (в Кинешму не ездит, только Тейково)", "address": "ул. Володарского, д. 7 (школа №8)", "geo_address": "Иваново, ул. Володарского 7", "phone": "89621658017", "lat": null, "lon": null}, {"id": "doc_22", "name": "Джафарова Рухана Хаганиевна", "short_goal": "Джафарова", "category": "Врач", "role": "Гинеколог • Авто нет", "address": "ул. Сакко, д. 37б", "geo_address": "Иваново, ул. Сакко 37б", "phone": "89038888158", "lat": null, "lon": null}, {"id": "doc_23", "name": "Еремина Ангелина Вячеславовна", "short_goal": "Еремина", "category": "Врач", "role": "Авто нет", "address": "г. Тейково, ул. Гвардейская, д. 4", "geo_address": "Тейково, ул. Гвардейская 4", "phone": "89962009405", "lat": null, "lon": null}, {"id": "doc_24", "name": "Ершова Екатерина Владимировна", "short_goal": "Ершова", "category": "Врач", "role": "Авто есть", "address": "ул. 2-я Полевая, д. 36, к. 1", "geo_address": "Иваново, ул. 2-я Полевая 36 к1", "phone": "89206717018", "lat": null, "lon": null}, {"id": "doc_25", "name": "Женаева Анна Александровна", "short_goal": "Женаева", "category": "Врач", "role": "Авто есть", "address": "г. Кохма, ул. Ивановская, д. 54, кв. 35 (Трактир)", "geo_address": "Кохма, ул. Ивановская 54", "phone": "89158268777", "lat": null, "lon": null}, {"id": "doc_26", "name": "Захарова Анастасия Львовна", "short_goal": "Захарова", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89203424929", "lat": null, "lon": null}, {"id": "doc_27", "name": "Иванова Екатерина", "short_goal": "Иванова", "category": "Врач", "role": "М/С из Иваново", "address": "", "geo_address": "", "phone": "89806847421", "lat": null, "lon": null}, {"id": "doc_28", "name": "Ковалева Светлана Андреевна", "short_goal": "Ковалева", "category": "Врач", "role": "невролог", "address": "ул. Дюковская, д. 38 (под. 2, кв. 23)", "geo_address": "Иваново, ул. Дюковская 38", "phone": "89038884536", "lat": null, "lon": null}, {"id": "doc_29", "name": "Колесников Никита Сергеевич", "short_goal": "Колесников", "category": "Врач", "role": "Авто нет", "address": "ул. 4-я Первомайская, д. 16", "geo_address": "Иваново, ул. 4-я Первомайская 16", "phone": "", "lat": null, "lon": null}, {"id": "doc_30", "name": "Колесникова Анна Михайловна", "short_goal": "Колесникова", "category": "Врач", "role": "гинеколог • Авто нет", "address": "ул. 4-я Первомайская, д. 16", "geo_address": "Иваново, ул. 4-я Первомайская 16", "phone": "89159893355", "lat": null, "lon": null}, {"id": "doc_31", "name": "Коновальцева Валентина Ивановна", "short_goal": "Коновальцева", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89051061423", "lat": null, "lon": null}, {"id": "doc_32", "name": "Кубарская Екатерина Сергеевна", "short_goal": "Кубарская", "category": "Врач", "role": "Авто есть", "address": "д. Песочнево, д. 48а", "geo_address": "Песочнево, 48а", "phone": "89158268777", "lat": null, "lon": null}, {"id": "doc_33", "name": "Кузнецова Вера Валентиновна", "short_goal": "Кузнецова", "category": "Врач", "role": "Авто нет", "address": "ул. Тракторная, д. 46", "geo_address": "Иваново, ул. Тракторная 46", "phone": "89106850068", "lat": null, "lon": null}, {"id": "doc_34", "name": "Кузнецова Елена Александровна", "short_goal": "Кузнецова", "category": "Врач", "role": "невролог • Авто нет", "address": "мкр. Самоцветы, д. 1 (м-н Пятёрочка)", "geo_address": "Иваново, Самоцветы 1", "phone": "89016843884", "lat": null, "lon": null}, {"id": "doc_35", "name": "Леонтьева Юлия", "short_goal": "Леонтьева", "category": "Врач", "role": "", "address": "На трассе в Шую, д. Гоголево", "geo_address": "На трассе в шую, д. Гоголева", "phone": "", "lat": null, "lon": null}, {"id": "doc_36", "name": "Лобов Николай Ильич", "short_goal": "Лобов", "category": "Врач", "role": "узи • Авто есть", "address": "ул. Лежневская, д. 36 (К&Б)", "geo_address": "Иваново, ул. Лежневская 36", "phone": "89158223877", "lat": null, "lon": null}, {"id": "doc_37", "name": "Макарьянц Борис Леонидович", "short_goal": "Макарьянц", "category": "Врач", "role": "Авто нет (пешком)", "address": "ул. 8 Марта, д. 33 (ост. 8 Марта)", "geo_address": "Иваново, ул. 8 Марта 33", "phone": "89108714204, 89611187212", "lat": null, "lon": null}, {"id": "doc_38", "name": "Максимов Егор Сергеевич", "short_goal": "Максимов", "category": "Врач", "role": "Авто нет", "address": "пр-т Строителей, д. 45, кв. 49 (ост. Искра)", "geo_address": "Иваново, проспект Строителей 45", "phone": "89158487448", "lat": null, "lon": null}, {"id": "doc_39", "name": "Мидынская Оксана Брониславовна", "short_goal": "Мидынская", "category": "Врач", "role": "Авто нет", "address": "ул. Станционная, д. 13", "geo_address": "Иваново, ул. Станционная 13", "phone": "89109842094", "lat": null, "lon": null}, {"id": "doc_40", "name": "Мисюрова Наталия Владимировна", "short_goal": "Мисюрова", "category": "Врач", "role": "Авто нет", "address": "с. Богородское, ул. Мельничная, д. 4", "geo_address": "Богородское, ул. Мельничная 4", "phone": "89051551425", "lat": null, "lon": null}, {"id": "doc_41", "name": "Митряева Ирина Валерьевна", "short_goal": "Митряева", "category": "Врач", "role": "Личного авто нет (раб: Кохма, Ивановская 19А к2)", "address": "г. Кохма, ул. Владимирская, д. 29", "geo_address": "Кохма, ул. Владимирская 29", "phone": "89203576261", "lat": null, "lon": null}, {"id": "doc_42", "name": "Михайлов Алексей Евгеньевич", "short_goal": "Михайлов", "category": "Врач", "role": "лор • Авто есть", "address": "ул. Кузнецова, д. 97а (у ворот есть доступ)", "geo_address": "Иваново, ул. Кузнецова 97а", "phone": "89109926111", "lat": null, "lon": null}, {"id": "doc_43", "name": "Назарова Ольга Николаевна", "short_goal": "Назарова", "category": "Врач", "role": "", "address": "ул. Богдана Хмельницкого, д. 30, кв. 105", "geo_address": "Иваново, ул. Богдана Хмельницкого 30", "phone": "89158151075", "lat": null, "lon": null}, {"id": "doc_44", "name": "Невская Анна Андреевна", "short_goal": "Невская", "category": "Врач", "role": "Авто нет (в Вичугу возит муж)", "address": "ул. 2-я Ключевая, д. 1, кв. 68", "geo_address": "Иваново, ул. 2-я Ключевая 1", "phone": "89997306464", "lat": null, "lon": null}, {"id": "doc_45", "name": "Некрасова Василиса Владимировна", "short_goal": "Некрасова", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89203480558", "lat": null, "lon": null}, {"id": "doc_46", "name": "Новиков Артём Валерьевич", "short_goal": "Новиков", "category": "Врач", "role": "хирург • Авто есть", "address": "ул. Тверская, д. 17 (1 подъезд)", "geo_address": "Иваново, ул. Тверская 17", "phone": "89968930210", "lat": null, "lon": null}, {"id": "doc_47", "name": "Новикова Анна Сергеевна", "short_goal": "Новикова", "category": "Врач", "role": "Авто есть", "address": "ул. Ломоносова, д. 3 (ост. Шевченко)", "geo_address": "Иваново, ул. Ломоносова 3", "phone": "89206723564", "lat": null, "lon": null}, {"id": "doc_48", "name": "Полывянный Василий Дмитриевич", "short_goal": "Полывянный", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89303404143", "lat": null, "lon": null}, {"id": "doc_49", "name": "Потемкина Наталья Владимировна", "short_goal": "Потёмкина", "category": "Врач", "role": "Авто нет", "address": "ул. Зверева, д. 17", "geo_address": "Иваново, ул. Зверева 17", "phone": "89109837829", "lat": null, "lon": null}, {"id": "doc_50", "name": "Пронина Ирина Игоревна", "short_goal": "Пронина", "category": "Врач", "role": "Авто нет", "address": "ул. Сормовская, д. 21", "geo_address": "Иваново, ул. Сормовская 21", "phone": "89303521187", "lat": null, "lon": null}, {"id": "doc_51", "name": "Рафикова Лилия Шафкятовна", "short_goal": "Рафикова", "category": "Врач", "role": "Авто есть", "address": "м-он Московский, д. 15, под. 1", "geo_address": "Иваново, микрорайон Московский 15", "phone": "89611173973", "lat": null, "lon": null}, {"id": "doc_52", "name": "Рубашкина Анна Николаевна", "short_goal": "Рубашкина", "category": "Врач", "role": "Авто семейный (муж за рулем)", "address": "ул. 1-я Полевая, д. 26 (ТЦ Шоколад)", "geo_address": "Иваново, ул. 1-я Полевая 26", "phone": "89109958261", "lat": null, "lon": null}, {"id": "doc_53", "name": "Рубцова Ольга Алексеевна", "short_goal": "Рубцова", "category": "Врач", "role": "ревматолог • Авто есть", "address": "ул. Собинова, д. 55а, 3п (23 школа)", "geo_address": "Иваново, ул. Собинова 55а", "phone": "89106927079", "lat": null, "lon": null}, {"id": "doc_54", "name": "Румянцева Елена Вадимовна", "short_goal": "Румянцева", "category": "Врач", "role": "Авто нет", "address": "П. О. 14, д. 312 (2 подъезд)", "geo_address": "Иваново, 14-е почтовое отделение, 312", "phone": "89206726878", "lat": null, "lon": null}, {"id": "doc_55", "name": "Румянцева Мария Алексеевна", "short_goal": "Румянцева", "category": "Врач", "role": "Авто есть", "address": "ул. Кузнецова, д. 97а (наркдисп.)", "geo_address": "Иваново, ул. Кузнецова 97а", "phone": "89203637339", "lat": null, "lon": null}, {"id": "doc_56", "name": "Саландин Андрей Александрович", "short_goal": "Саландин", "category": "Врач", "role": "", "address": "г. Кохма, ул. Тимирязева, д. 67", "geo_address": "Кохма, Тимерязева 67", "phone": "89109913030", "lat": null, "lon": null}, {"id": "doc_57", "name": "Самылова Яна Сергеевна", "short_goal": "Самылова", "category": "Врач", "role": "Авто в районы нет", "address": "м-он Московский, д. 6, кв. 44 (2 подъезд)", "geo_address": "Иваново, микрорайон Московский 6", "phone": "89203568991", "lat": null, "lon": null}, {"id": "doc_58", "name": "Сахарова Эльвира Николаевна", "short_goal": "Сахарова", "category": "Врач", "role": "", "address": "ост. Шевченко", "geo_address": "ост. Шевченко", "phone": "89109896884", "lat": null, "lon": null}, {"id": "doc_59", "name": "Синицына Людмила Владимировна", "short_goal": "Синицына", "category": "Врач", "role": "Авто нет", "address": "ул. Постышева, д. 42 (под. 6, кв. 73)", "geo_address": "Иваново, ул. Постышева 42", "phone": "89611175922", "lat": null, "lon": null}, {"id": "doc_60", "name": "Скороходова Мария Андреевна", "short_goal": "Скороходова", "category": "Врач", "role": "Эндокринолог • Авто есть", "address": "д. Дерябиха, д. 67-2 (ост. Универмаг)", "geo_address": "Дерябиха, 67", "phone": "89109822913", "lat": null, "lon": null}, {"id": "doc_61", "name": "Смиркина Виктория Павловна", "short_goal": "Смиркина", "category": "Врач", "role": "Гинеколог", "address": "м-н Видный, д. 8", "geo_address": "Иваново, микрорайон Видный 8", "phone": "89969196540", "lat": null, "lon": null}, {"id": "doc_62", "name": "Стрепетов Евгений Валерьевич", "short_goal": "Стрепетов", "category": "Врач", "role": "лор • Авто нет", "address": "ул. Семенчикова, д. 22, кв. 12", "geo_address": "Иваново, ул. Семенчикова 22", "phone": "89612432587", "lat": null, "lon": null}, {"id": "doc_63", "name": "Стручкова Ирина Петровна", "short_goal": "Стручкова", "category": "Врач", "role": "Авто нет", "address": "д. Беляницы, ул. Солнечная, д. 19", "geo_address": "Беляницы, ул. Солнечная 19", "phone": "89106848806", "lat": null, "lon": null}, {"id": "doc_64", "name": "Тихонова Дарья Анатольевна", "short_goal": "Тихонова", "category": "Врач", "role": "Личного авто нет (есть семейный)", "address": "Кохомское шоссе, д. 18", "geo_address": "Иваново, Кохомское шоссе 18", "phone": "89109970163", "lat": null, "lon": null}, {"id": "doc_65", "name": "Трушникова Анастасия Игоревна", "short_goal": "Трушникова", "category": "Врач", "role": "Эндокринолог • Авто нет", "address": "ул. Постышева, д. 65 (Магнит, архив)", "geo_address": "Иваново, ул. Постышева 65", "phone": "89303627100", "lat": null, "lon": null}, {"id": "doc_66", "name": "Федотов Роман Владимирович", "short_goal": "Федотов", "category": "Врач", "role": "невролог • Авто есть", "address": "ул. Революционная, д. 24, к. 2", "geo_address": "Иваново, ул. Революционная 24 к2", "phone": "89109920637", "lat": null, "lon": null}, {"id": "doc_67", "name": "Филиппова Ксения Дмитриевна", "short_goal": "Филиппова", "category": "Врач", "role": "Авто нет", "address": "ул. Лётчика Захарова, д. 21", "geo_address": "Иваново, ул. Летчика Захарова 21", "phone": "89190024133", "lat": null, "lon": null}, {"id": "doc_68", "name": "Хлопкова Арина Сергеевна", "short_goal": "Хлопкова", "category": "Врач", "role": "Гинеколог • Авто нет", "address": "ул. Шубиных, д. 29б, кв. 52 (ост. Шубиных)", "geo_address": "Иваново, ул. Шубиных 29б", "phone": "89612478877", "lat": null, "lon": null}, {"id": "doc_69", "name": "Хрущева Светлана Александровна", "short_goal": "Хрущева", "category": "Врач", "role": "Авто есть", "address": "г. Кохма, ул. Машиностроительная, д. 29", "geo_address": "Кохма, ул. Машиностроительная 29", "phone": "89203774752", "lat": null, "lon": null}, {"id": "doc_70", "name": "Чистова Вероника", "short_goal": "Чистова", "category": "Врач", "role": "М/С  из Шуи", "address": "", "geo_address": "", "phone": "89203668918", "lat": null, "lon": null}, {"id": "doc_71", "name": "Чудецкая Вероника Рудольфовна", "short_goal": "Чудецкая", "category": "Врач", "role": "Авто есть", "address": "ул. Благова, д. 36, кв. 54 (ост. Велижская)", "geo_address": "Иваново, ул. Благова 36", "phone": "89106674344", "lat": null, "lon": null}, {"id": "doc_72", "name": "Шафранская Светлана Юрьевна", "short_goal": "Шафранская", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89158266906", "lat": null, "lon": null}, {"id": "doc_73", "name": "Заманова Татьяна", "short_goal": "Заманова", "category": "Врач", "role": "М/С из Шуи", "address": "ул. Ленина, д. 7", "geo_address": "Ленина 7", "phone": "89806688890", "lat": null, "lon": null}, {"id": "doc_74", "name": "Прохорова Арина", "short_goal": "Прохорова", "category": "Врач", "role": "М/С из Шуи", "address": "ул. Ленина, д. 7", "geo_address": "Ленина 7", "phone": "89010301968", "lat": null, "lon": null}, {"id": "doc_75", "name": "Юля", "short_goal": "Юля", "category": "Врач", "role": "Админ", "address": "ул. Свердлова, д. 115", "geo_address": "Свердлова 115", "phone": "89960262069", "lat": null, "lon": null}, {"id": "doc_76", "name": "Лоско Елена", "short_goal": "Лоско", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89611167003", "lat": null, "lon": null}, {"id": "doc_77", "name": "Самойлова Наталья", "short_goal": "Самойлова", "category": "Врач", "role": "админ", "address": "", "geo_address": "", "phone": "89203471575", "lat": null, "lon": null}, {"id": "doc_78", "name": "Лепахина Ксения", "short_goal": "Лепахина", "category": "Врач", "role": "М/С из Шуи", "address": "", "geo_address": "", "phone": "89016975594", "lat": null, "lon": null}, {"id": "doc_79", "name": "Чистова Светлана", "short_goal": "Чистова", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89016942429", "lat": null, "lon": null}, {"id": "doc_80", "name": "Осина Наталья", "short_goal": "Осина", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89106915963", "lat": null, "lon": null}, {"id": "doc_81", "name": "Камитыва Валентина", "short_goal": "Камитыва", "category": "Врач", "role": "", "address": "", "geo_address": "", "phone": "89038799809", "lat": null, "lon": null}, {"id": "doc_82", "name": "Лобанова Светлана", "short_goal": "Лобанова", "category": "Врач", "role": "Админ из шуи1", "address": "", "geo_address": "", "phone": "89915310821", "lat": null, "lon": null}, {"id": "loc_1", "name": "Офис (Крутицкая 20а)", "short_goal": "Офис — посылки", "category": "Офис / Прочее", "role": "Главный офис", "address": "ул. Крутицкая, д. 20а", "geo_address": "Иваново, ул. Крутицкая 20а", "phone": "", "lat": null, "lon": null}, {"id": "loc_2", "name": "МЦ Громобоя 13", "short_goal": "МЦ — посылки", "category": "МЦ / Филиал", "role": "Медцентр Иваново", "address": "ул. Громобоя, д. 13", "geo_address": "Иваново, ул. Громобоя 13", "phone": "", "lat": null, "lon": null}, {"id": "loc_3", "name": "МЦ Велижская 25", "short_goal": "МЦ — посылки", "category": "МЦ / Филиал", "role": "Медцентр Иваново", "address": "ул. Велижская, д. 25", "geo_address": "Иваново, ул. Велижская 25", "phone": "", "lat": null, "lon": null}, {"id": "loc_4", "name": "МЦ Ленина 90", "short_goal": "МЦ — посылки", "category": "МЦ / Филиал", "role": "Медцентр Иваново", "address": "пр-т Ленина, д. 90", "geo_address": "Иваново, проспект Ленина 90", "phone": "", "lat": null, "lon": null}, {"id": "loc_5", "name": "Посылки Куконковых 110", "short_goal": "Посылки", "category": "Офис / Прочее", "role": "Пункт выдачи/посылки", "address": "ул. Куконковых, д. 110", "geo_address": "Иваново, ул. Куконковых 110", "phone": "", "lat": null, "lon": null}, {"id": "loc_6", "name": "Картридж (Крутицкая 21а)", "short_goal": "Картридж", "category": "Офис / Прочее", "role": "Обслуживание", "address": "ул. Крутицкая, д. 21а", "geo_address": "Иваново, ул. Крутицкая 21а", "phone": "", "lat": null, "lon": null}, {"id": "loc_7", "name": "Парижской Коммуны (отходы)", "short_goal": "Отходы (ул. Парижской Коммуны)", "category": "Офис / Прочее", "role": "Утилизация/отходы", "address": "ул. Парижской Коммуны", "geo_address": "Иваново, ул. Парижской Коммуны", "phone": "", "lat": null, "lon": null}, {"id": "loc_8", "name": "Шуя — МРТ", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Шуя", "address": "г. Шуя, МРТ", "geo_address": "Шуя, Ивановская область", "phone": "", "lat": null, "lon": null}, {"id": "loc_9", "name": "Шуя — Свердлова 115", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Шуя", "address": "г. Шуя, ул. Свердлова, д. 115", "geo_address": "Шуя, ул. Свердлова 115", "phone": "", "lat": null, "lon": null}, {"id": "loc_10", "name": "Шуя — Ленина 7 (старый корпус)", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Шуя", "address": "г. Шуя, ул. Ленина, д. 7 (старый)", "geo_address": "Шуя, ул. Ленина 7", "phone": "", "lat": null, "lon": null}, {"id": "loc_11", "name": "Шуя — Ленина 7 (новый корпус)", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Шуя", "address": "г. Шуя, ул. Ленина, д. 7 (новый)", "geo_address": "Шуя, ул. Ленина 7", "phone": "", "lat": null, "lon": null}, {"id": "loc_12", "name": "Вичуга — 50 лет Октября, 31", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Вичуга", "address": "г. Вичуга, ул. 50 лет Октября, д. 31", "geo_address": "Вичуга, ул. 50 лет Октября 31", "phone": "", "lat": null, "lon": null}, {"id": "loc_13", "name": "Кинешма — Комсомольская 3", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Кинешма", "address": "г. Кинешма, ул. Комсомольская, д. 3", "geo_address": "Кинешма, ул. Комсомольская 3", "phone": "", "lat": null, "lon": null}, {"id": "loc_14", "name": "Кинешма — 50-летия Комсомола 23", "short_goal": "МЦ — документы", "category": "МЦ / Филиал", "role": "Филиал Кинешма", "address": "г. Кинешма, ул. 50-летия Комсомола, д. 23", "geo_address": "Кинешма, ул. 50-летия Комсомола 23", "phone": "", "lat": null, "lon": null}, {"id": "loc_15", "name": "Приволжск — Советская 1а", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Приволжск", "address": "г. Приволжск, ул. Советская, д. 1а", "geo_address": "Приволжск, ул. Советская 1а", "phone": "", "lat": null, "lon": null}, {"id": "loc_16", "name": "Комсомольск — Пионерская 10", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Комсомольск", "address": "г. Комсомольск, ул. Пионерская, д. 10", "geo_address": "Комсомольск, Ивановская область, ул. Пионерская 10", "phone": "", "lat": null, "lon": null}, {"id": "loc_17", "name": "Тейково — Октябрьская 5", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Тейково", "address": "г. Тейково, ул. Октябрьская, д. 5", "geo_address": "Тейково, ул. Октябрьская 5", "phone": "", "lat": null, "lon": null}, {"id": "loc_18", "name": "Тейково — пер. Солнечный 1", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Тейково", "address": "г. Тейково, пер. Солнечный, д. 1", "geo_address": "Тейково, пер. Солнечный 1", "phone": "", "lat": null, "lon": null}, {"id": "loc_19", "name": "Палех — Музейный пер. 1", "short_goal": "МЦ — врач", "category": "МЦ / Филиал", "role": "Филиал Палех", "address": "п. Палех, Музейный пер., д. 1", "geo_address": "Палех, Музейный переулок 1", "phone": "", "lat": null, "lon": null}, {"id": "azs_1", "name": "АЗС Газпромнефть (Лежневская 100)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС Газпромнефть • 24ч", "address": "ул. Лежневская, д. 100", "geo_address": "Иваново, ул. Лежневская 100", "phone": "", "lat": null, "lon": null}, {"id": "azs_2", "name": "АЗС Газпромнефть (Куконковых 83а)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС Газпромнефть • 24ч", "address": "ул. Куконковых, д. 83а", "geo_address": "Иваново, ул. Куконковых 83а", "phone": "", "lat": null, "lon": null}, {"id": "azs_3", "name": "АЗС Газпромнефть (Кохомское ш. 2/1)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС Газпромнефть • выезд на Кохму/Шую", "address": "Кохомское шоссе, д. 2/1", "geo_address": "Иваново, Кохомское шоссе 2/1", "phone": "", "lat": null, "lon": null}, {"id": "azs_4", "name": "АЗС Газпромнефть (Фрунзе 89д)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС Газпромнефть • 24ч", "address": "ул. Фрунзе, д. 89д", "geo_address": "Иваново, ул. Фрунзе 89д", "phone": "", "lat": null, "lon": null}, {"id": "azs_5", "name": "АЗС Газпромнефть (Рабфаковская 11)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС Газпромнефть • 24ч", "address": "ул. Рабфаковская, д. 11", "geo_address": "Иваново, ул. Рабфаковская 11", "phone": "", "lat": null, "lon": null}, {"id": "azs_6", "name": "АЗС Газпромнефть (Кинешма, Вичугская 136б)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС Газпромнефть • Кинешма", "address": "г. Кинешма, ул. Вичугская, д. 136б", "geo_address": "Кинешма, ул. Вичугская 136б", "phone": "", "lat": null, "lon": null}, {"id": "azs_7", "name": "АЗС Газпромнефть (Кинешма, Вичугская 13к)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС Газпромнефть • Кинешма", "address": "г. Кинешма, ул. Вичугская, д. 13к", "geo_address": "Кинешма, ул. Вичугская 13к", "phone": "", "lat": null, "lon": null}, {"id": "azs_8", "name": "АЗС ТД (Шуя, Кооперативная 2а)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС • Шуя", "address": "г. Шуя, ул. Кооперативная, д. 2а", "geo_address": "Шуя, ул. Кооперативная 2а", "phone": "", "lat": null, "lon": null}, {"id": "azs_9", "name": "АЗС (Шуя, Южное ш. 36)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС • Шуя", "address": "г. Шуя, Южное шоссе, д. 36", "geo_address": "Шуя, Южное шоссе 36", "phone": "", "lat": null, "lon": null}, {"id": "azs_10", "name": "АЗС (Шуя, Железнодорожная 1)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС • Шуя", "address": "г. Шуя, ул. Железнодорожная, д. 1", "geo_address": "Шуя, ул. Железнодорожная 1", "phone": "", "lat": null, "lon": null}, {"id": "azs_11", "name": "АЗС IvOil (Тейково, 1-я Красная 98в)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС • Тейково", "address": "г. Тейково, ул. 1-я Красная, д. 98в", "geo_address": "Тейково, ул. 1-я Красная 98в", "phone": "", "lat": null, "lon": null}, {"id": "azs_12", "name": "АЗС ТД (Палех, окружная дорога)", "short_goal": "Заправка", "category": "АЗС / Мойка", "role": "АЗС • Палех", "address": "п. Палех, окружная дорога", "geo_address": "Палех, Ивановская область", "phone": "", "lat": null, "lon": null}, {"id": "azs_13", "name": "Мойка Калашникова (Иваново)", "short_goal": "Мойка", "category": "АЗС / Мойка", "role": "Автомойка • Иваново", "address": "ул. Калашникова", "geo_address": "Иваново, ул. Калашникова", "phone": "", "lat": null, "lon": null}, {"id": "azs_14", "name": "Мойка Шуя (Свердлова 110)", "short_goal": "Мойка", "category": "АЗС / Мойка", "role": "Автомойка • Шуя", "address": "г. Шуя, ул. Свердлова, д. 110", "geo_address": "Шуя, ул. Свердлова 110", "phone": "", "lat": null, "lon": null}, {"id": "azs_15", "name": "Автомойка-шиномонтаж (Кохма, Ивановская 22)", "short_goal": "Мойка", "category": "АЗС / Мойка", "role": "Автомойка • Кохма", "address": "г. Кохма, ул. Ивановская, д. 22", "geo_address": "Кохма, ул. Ивановская 22", "phone": "", "lat": null, "lon": null}, {"id": "azs_16", "name": "Автомойка AvtoBanya (Кохма, 1-я Шуйская 1б)", "short_goal": "Мойка", "category": "АЗС / Мойка", "role": "Автомойка • Кохма", "address": "г. Кохма, ул. 1-я Шуйская, д. 1б", "geo_address": "Кохма, ул. 1-я Шуйская 1б", "phone": "", "lat": null, "lon": null}];
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+}
+
+let ST = {
+  mode: 'login',
+  session: null,
+  profile: { org:'ООО «Клиника «Луч»', driver_short:'Титовец М. Б.', car_model:'Changan CS55 Plus', car_plate:'В273СС37', default_city:'Иваново', default_region:'Ивановская область', home_address:'Дом, г. Иваново, ул. Шуйская, д. 21а', home_geo:'Иваново, ул. Шуйская 21а', home_lat:null, home_lon:null, auto_home_start:true, opt_mode:'smart_local', fuel_norm:'', last_odometer:63976 },
+  points: [],
+  route: [],
+  shifts: [],
+  cat: 'Все',
+  pending: null,
+  editIdx: null,
+  selDb: null,
+  draftTimer: null,
+};
+
+function toast(m, t=''){const b=document.getElementById('toasts'),d=document.createElement('div');d.className='toast '+t;d.textContent=m;b.appendChild(d);setTimeout(()=>d.remove(),3200)}
+function esc(s){return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+
+async function sbAuth(path, body){
+  const r = await fetch(`${SB_URL}/auth/v1/${path}`, {
+    method:'POST',
+    headers:{'Content-Type':'application/json','apikey':SB_KEY},
+    body:JSON.stringify(body)
+  });
+  const d = await r.json();
+  if(!r.ok) throw new Error(d.msg || d.error_description || d.message || 'Ошибка входа');
+  return d;
+}
+
+async function sbRest(table, method='GET', body=null, query=''){
+  const tok = ST.session.access_token;
+  const hdrs = {'apikey':SB_KEY,'Authorization':'Bearer '+tok,'Content-Type':'application/json','Prefer':'resolution=merge-duplicates,return=representation'};
+  const r = await fetch(`${SB_URL}/rest/v1/${table}${query}`, {method, headers:hdrs, body:body?JSON.stringify(body):null});
+  if(!r.ok) throw new Error(await r.text());
+  const txt = await r.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+function setMode(m){ST.mode=m;document.getElementById('tLog').classList.toggle('active',m==='login');document.getElementById('tReg').classList.toggle('active',m==='register');document.getElementById('regBox').style.display=m==='register'?'flex':'none';document.getElementById('aBtn').textContent=m==='register'?'Создать аккаунт':'Войти'}
+
+async function authSubmit(e){
+  e.preventDefault();
+  const err=document.getElementById('authErr'); err.style.display='none';
+  try{
+    const email=document.getElementById('aEmail').value.trim(), pass=document.getElementById('aPass').value;
+    let d = ST.mode==='register' ? await sbAuth('signup',{email,password:pass}) : await sbAuth('token?grant_type=password',{email,password:pass});
+    if(!d.access_token){ toast('Аккаунт создан! Теперь войдите или отключите Confirm email в Supabase.','ok'); setMode('login'); return; }
+    ST.session = d;
+    localStorage.setItem('kislorod_sb_sess', JSON.stringify(d));
+    await loadCloudState(ST.mode==='register');
+    showApp();
+  }catch(ex){ err.textContent=ex.message; err.style.display='block'; }
+}
+
+function signOut(){localStorage.removeItem('kislorod_sb_sess');ST.session=null;document.getElementById('app').classList.remove('on');document.getElementById('authWrap').style.display='flex'}
+function showApp(){document.getElementById('authWrap').style.display='none';document.getElementById('app').classList.add('on')}
+
+async function loadCloudState(isNew=false){
+  const uid = ST.session.user.id;
+  const profs = await sbRest('profiles','GET',null,`?user_id=eq.${uid}&select=*`);
+  if(profs && profs[0]){ ST.profile = {...ST.profile, ...profs[0]}; }
+  else {
+    if(isNew){
+      ST.profile.driver_short = document.getElementById('aDriver').value.trim() || ST.profile.driver_short;
+      ST.profile.home_address = document.getElementById('aHome').value.trim() || ST.profile.home_address;
+    }
+    await sbRest('profiles','POST',{user_id:uid,...ST.profile});
+  }
+  const pts = await sbRest('user_points','GET',null,`?user_id=eq.${uid}&select=*`);
+  if(pts && pts[0]){ ST.points = pts[0].points_json || []; }
+  else { ST.points = JSON.parse(JSON.stringify(SEED_POINTS)); await sbRest('user_points','POST',{user_id:uid,points_json:ST.points}); }
+
+  const dr = await sbRest('user_draft','GET',null,`?user_id=eq.${uid}&select=*`);
+  if(dr && dr[0] && dr[0].draft_json){ applyDraft(dr[0].draft_json); }
+  else {
+    const td = new Date();
+    document.getElementById('sDate').value = `${String(td.getDate()).padStart(2,'0')}.${String(td.getMonth()+1).padStart(2,'0')}.${td.getFullYear()}`;
+    if(ST.profile.auto_home_start) ST.route = [homeItem('outbound')];
+  }
+
+  const sh = await sbRest('user_shifts','GET',null,`?user_id=eq.${uid}&order=updated_at.desc`);
+  ST.shifts = (sh||[]).map(x=>x.shift_json);
+  syncUI(); renderPicker(); renderRoute(); renderDb(); renderArchive();
+}
+
+function homeItem(leg='outbound'){
+  return {db_id:'driver_home',is_home:true,name:'Дом водителя',category:'Офис / Прочее',address:ST.profile.home_address,geo_address:ST.profile.home_geo||ST.profile.home_address,goal:leg==='outbound'?'Старт':'Финиш',lat:ST.profile.home_lat,lon:ST.profile.home_lon,priority:2,leg_type:leg,leg_info:leg==='outbound'?'Старт':'—'};
+}
+function putHomeStart(){ST.route=ST.route.filter(x=>!(x.is_home&&x.leg_type!=='return'));ST.route.unshift(homeItem('outbound'));ST.route.forEach(x=>x.leg_info='—');renderRoute();saveDraft();toast('Дом поставлен на старт','ok')}
+
+function syncUI(){
+  document.getElementById('whoSub').textContent = `${ST.profile.driver_short||ST.session.user.email} • ${ST.profile.default_city||'Иваново'}`;
+  document.getElementById('homeTxt').textContent = `🏠 Дом: ${ST.profile.home_address||'—'}`;
+  document.getElementById('optMode').value = ST.profile.opt_mode||'smart_local';
+  document.getElementById('fNorm').value = ST.profile.fuel_norm||'';
+  document.getElementById('pHome').value = ST.profile.home_address||'';
+  document.getElementById('pLat').value = ST.profile.home_lat??'';
+  document.getElementById('pLon').value = ST.profile.home_lon??'';
+  document.getElementById('pAuto').checked = ST.profile.auto_home_start!==false;
+  document.getElementById('pDriver').value = ST.profile.driver_short||'';
+  document.getElementById('pCar').value = ST.profile.car_model||'';
+  document.getElementById('pPlate').value = ST.profile.car_plate||'';
+}
+
+function goPage(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.p===p));if(p==='archive')renderArchive()}
+
+function setCat(c){ST.cat=c;renderPicker()}
+function renderPicker(){
+  const q=(document.getElementById('qInput').value||'').trim().toLowerCase();
+  const flt=ST.points.filter(p=>(ST.cat==='Все'||p.category===ST.cat)&&(!q||`${p.name||''} ${p.address||''}`.toLowerCase().includes(q)));
+  document.getElementById('pickerList').innerHTML = flt.map(p=>`<div class="item" onclick="askDir('${esc(p.id)}')"><div><div style="font-weight:700">${esc(p.name)}</div><div class="sub">${esc(p.address||'—')}</div></div><span style="color:var(--cyan);font-size:20px;font-weight:800">+</span></div>`).join('') || `<div class="sub" style="padding:14px">Ничего не найдено</div>`;
+}
+function quickQ(t){document.getElementById('qInput').value=t;renderPicker();searchOnline()}
+
+async function searchOnline(){
+  const q=document.getElementById('qInput').value.trim(); if(!q)return;
+  const box=document.getElementById('onlineBox'); box.style.display='block'; box.innerHTML='<div class="sub" style="padding:10px">Поиск на карте...</div>';
+  try{
+    const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent('Ивановская область, '+q)}&limit=8&lat=57.0&lon=40.97`);
+    const d=await r.json();
+    const items=(d.features||[]).map(f=>{const c=f.geometry.coordinates,p=f.properties||{};const name=p.name||p.street||q;const addr=[p.city||p.town||'',p.street||'',p.housenumber||''].filter(Boolean).join(', ')||name;return{name,address:addr,geo_address:addr,category:/азс|мойк|fuel|wash/i.test(q)?'АЗС / Мойка':'Офис / Прочее',short_goal:/мойк/i.test(q)?'Мойка':(/азс|fuel/i.test(q)?'Заправка':'Поездка'),lat:c[1],lon:c[0]}});
+    box.innerHTML = items.map((it,i)=>`<div class="item" onclick='addOnlineItem(${JSON.stringify(it)})'><div><strong>${esc(it.name)}</strong><div class="sub">${esc(it.address)}</div></div><span style="color:var(--cyan);font-weight:800">+</span></div>`).join('') || '<div class="sub" style="padding:10px">Не найдено</div>';
+  }catch(_){box.innerHTML='<div class="sub" style="padding:10px">Нет сети</div>'}
+}
+function addOnlineItem(it){ST.pending={...it,priority:2,leg_info:'—'};document.getElementById('dirTitle').textContent=it.name;document.getElementById('dirModal').classList.add('open')}
+function askDir(id){const p=ST.points.find(x=>x.id===id);if(!p)return;ST.pending={db_id:p.id,name:p.name,category:p.category,address:p.address||p.name,geo_address:p.geo_address||p.address||p.name,goal:p.short_goal||p.name.split(' ')[0],lat:p.lat,lon:p.lon,priority:2,leg_info:'—'};document.getElementById('dirTitle').textContent=p.name;document.getElementById('dirModal').classList.add('open')}
+function closeDir(){document.getElementById('dirModal').classList.remove('open')}
+function addDir(dir){const pt=ST.pending;if(!pt)return;if(dir==='outbound')ST.route.push({...pt,leg_type:'outbound'});else if(dir==='return')ST.route.push({...pt,leg_type:'return'});else{ST.route.push({...pt,leg_type:'outbound'});ST.route.push({...pt,leg_type:'return'})}closeDir();renderRoute();saveDraft()}
+
+function renderRoute(){
+  document.getElementById('rCnt').textContent=ST.route.length;
+  const sel=document.getElementById('depTarget'), cur=sel.value;
+  sel.innerHTML=ST.route.map((x,i)=>!(x.is_home&&i===0)?`<option value="${i}">${esc(x.goal)} — ${esc(x.address.slice(0,30))}</option>`:'').join('')||'<option value="">Добавьте точку</option>';
+  if(cur&&sel.querySelector(`option[value="${cur}"]`))sel.value=cur;
+  const outI=[],retI=[]; ST.route.forEach((x,i)=>(x.leg_type==='return'?retI:outI).push(i));
+  const wrap=document.getElementById('legsWrap');
+  if(!ST.route.length){wrap.innerHTML='<div class="sub" style="padding:14px;text-align:center">Маршрут пуст</div>';return}
+  function blk(cls,lbl,idxs){if(!idxs.length)return'';return`<div class="leg-h ${cls}"><span>${lbl}</span><span>${idxs.length}</span></div><div class="tbl-wrap"><table><thead><tr><th>№</th><th>Адрес</th><th>Цель</th><th>Плечо</th><th></th></tr></thead><tbody>`+idxs.map((oi,p)=>{const it=ST.route[oi];return`<tr><td>${p+1}</td><td><strong>${esc(it.address)}</strong> ${it.eta_time?`<span class="eta">к ${esc(it.eta_time)}</span>`:''}</td><td>${esc(it.goal)}</td><td>${esc(it.leg_info||'—')}</td><td style="white-space:nowrap"><button class="btn btn-soft btn-sm" onclick="flip(${oi})">⇄</button> <button class="btn btn-del btn-sm" onclick="rmRoute(${oi})">×</button></td></tr>`}).join('')+`</tbody></table></div>`}
+  wrap.innerHTML=blk('leg-out','➡ ТУДА',outI)+blk('leg-ret','⬅ ОБРАТНО',retI);
+}
+function flip(i){ST.route[i].leg_type=ST.route[i].leg_type==='return'?'outbound':'return';ST.route.forEach(x=>x.leg_info='—');renderRoute();saveDraft()}
+function rmRoute(i){ST.route.splice(i,1);renderRoute();saveDraft()}
+function clearRoute(){ST.route=ST.profile.auto_home_start?[homeItem('outbound')]:[];renderRoute();saveDraft()}
+function copyDocsReturn(){const ds=ST.route.filter(x=>x.leg_type!=='return'&&x.category==='Врач').reverse().map(x=>({...x,leg_type:'return',leg_info:'—'}));if(!ds.length){toast('Нет врачей в «Туда»','err');return}ST.route.push(...ds);renderRoute();saveDraft()}
+
+function hav(a,b){const R=6371,r=x=>x*Math.PI/180,dp=r(b[0]-a[0]),dl=r(b[1]-a[1]);const s=Math.sin(dp/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dl/2)**2;return 2*R*Math.atan2(Math.sqrt(s),Math.sqrt(1-s))}
+async function geoOne(addr){
+  const q=encodeURIComponent((/шуя|вичуга|кинешма|тейково|кохма|палех|приволжск|комсомольск/i.test(addr)?'':'Иваново, ')+addr.replace(/^дом,?\s*/i,''));
+  const r=await fetch(`https://photon.komoot.io/api/?q=${q}&limit=1&lat=57.0&lon=40.97`);
+  const d=await r.json(); const c=d.features&&d.features[0]&&d.features[0].geometry&&d.features[0].geometry.coordinates;
+  return c?[+c[1].toFixed(6),+c[0].toFixed(6)]:null;
+}
+async function optimizeRoute(){
+  if(ST.route.length<2){toast('Нужно минимум 2 точки','err');return}
+  const btn=document.getElementById('btnOpt'); btn.disabled=true; btn.textContent='⏳...';
+  try{
+    for(const it of ST.route){if(it.lat==null||it.lon==null){const c=await geoOne(it.geo_address||it.address);if(c){it.lat=c[0];it.lon=c[1]}}}
+    const out=ST.route.filter(x=>x.leg_type!=='return'), ret=ST.route.filter(x=>x.leg_type==='return');
+    function optLeg(arr,startFixed){
+      if(arr.length<=2)return arr;
+      const fix=startFixed?[arr[0]]:[]; const rem=startFixed?arr.slice(1):[...arr]; const res=[...fix];
+      let cur=res.length?res[res.length-1]:rem.shift(); if(!fix.length)res.push(cur);
+      while(rem.length){rem.sort((a,b)=>((a.lat!=null&&b.lat!=null)?hav([cur.lat,cur.lon],[a.lat,a.lon])-hav([cur.lat,cur.lon],[b.lat,b.lon]):0));cur=rem.shift();res.push(cur)}
+      return res;
+    }
+    const o1=optLeg(out,document.getElementById('fixStart').checked);
+    const o2=optLeg(ret,false);
+    ST.route=[...o1,...o2];
+    let totKm=0,totMin=0;
+    ST.route.forEach((it,i)=>{if(i===0)it.leg_info='Старт';else{const p=ST.route[i-1];const km=(it.lat!=null&&p.lat!=null)?hav([p.lat,p.lon],[it.lat,it.lon])*1.28:6;const mn=Math.max(4,Math.round(km/48*60));totKm+=km;totMin+=mn;it.leg_info=`+${km.toFixed(1)} км • ${mn} мин`}});
+    renderRoute(); saveDraft();
+    document.getElementById('optMsg').textContent=`✅ Оценка: ~${totKm.toFixed(1)} км, ~${totMin} мин`;
+    toast('Маршрут обновлён!','ok');
+  }finally{btn.disabled=false;btn.textContent='⚡ Построить маршрут'}
+}
+
+async function calcDepart(){
+  const idx=+document.getElementById('depTarget').value, targetT=document.getElementById('depTime').value, buf=+document.getElementById('depBuf').value||0;
+  if(isNaN(idx)||!ST.route[idx]||!targetT){toast('Выберите точку и время','err');return}
+  await optimizeRoute();
+  let mins=0;
+  for(let i=1;i<=idx;i++){const m=String(ST.route[i].leg_info||'').match(/(\d+)\s*мин/);mins+=m?+m[1]:10}
+  const [h,m]=targetT.split(':').map(Number);
+  const dep=((h*60+m-mins-buf)%1440+1440)%1440;
+  const depStr=`${String(Math.floor(dep/60)).padStart(2,'0')}:${String(dep%60).padStart(2,'0')}`;
+  ST.route[idx].eta_time=targetT;
+  document.getElementById('sStart').value=depStr;
+  renderRoute(); saveDraft();
+  const o=document.getElementById('depOut'); o.style.display='block';
+  o.innerHTML=`<div style="font-size:16px;font-weight:800;color:var(--navy)">🚀 Выезжайте из дома в ${depStr}</div><div class="sub">В пути ~${mins} мин + запас ${buf} мин → к ${targetT} (${esc(ST.route[idx].goal)}).</div>`;
+}
+
+function getScopeItems(sc){const out=ST.route.filter(x=>x.leg_type!=='return'),ret=ST.route.filter(x=>x.leg_type==='return');if(sc==='outbound')return out;if(sc==='return')return(out.length&&ret.length)?[out[out.length-1],...ret]:ret;return[...out,...ret]}
+function buildYa(items){const p=items.map(x=>(x.lat!=null&&x.lon!=null)?`${x.lat},${x.lon}`:encodeURIComponent('Иваново, '+(x.geo_address||x.address)));return`https://yandex.ru/maps/?rtext=${p.join('~')}&rtt=auto`}
+function openMaps(sc){const it=getScopeItems(sc);if(!it.length){toast('Нет точек','err');return}window.open(buildYa(it),'_blank')}
+function openLinkModal(){if(!ST.route.length){toast('Нет точек','err');return}document.getElementById('lOut').textContent='Точек: '+getScopeItems('outbound').length;document.getElementById('lAll').textContent='Точек: '+getScopeItems('all').length;document.getElementById('lRet').textContent='Точек: '+getScopeItems('return').length;document.getElementById('linkModal').classList.add('open')}
+function closeLink(){document.getElementById('linkModal').classList.remove('open')}
+async function copyScope(sc){const it=getScopeItems(sc);if(!it.length)return;const u=buildYa(it);try{await navigator.clipboard.writeText(u);toast('Ссылка скопирована!','ok')}catch(_){prompt('Скопируйте ссылку:',u)}closeLink()}
+
+function calcKm(){const a=+document.getElementById('odo1').value,b=+document.getElementById('odo2').value;document.getElementById('kmOut').value=(a&&b&&b>=a)?(b-a):'—'}
+function calcFuel(){const l=+document.getElementById('fLit').value,p=+document.getElementById('fPrice').value;if(l>0&&p>0)document.getElementById('fCost').value=(l*p).toFixed(2)}
+function collectDraft(){return{date:document.getElementById('sDate').value,t_start:document.getElementById('sStart').value,t_end:document.getElementById('sEnd').value,hours:document.getElementById('sHours').value,odo_start:document.getElementById('odo1').value,odo_end:document.getElementById('odo2').value,fuel_liters:document.getElementById('fLit').value,fuel_price:document.getElementById('fPrice').value,fuel_cost:document.getElementById('fCost').value,fix_start:document.getElementById('fixStart').checked,fix_end:document.getElementById('fixEnd').checked,items:ST.route}}
+function applyDraft(d){ST.route=d.items||[];document.getElementById('sDate').value=d.date||'';document.getElementById('sStart').value=d.t_start||'07:00';document.getElementById('sEnd').value=d.t_end||'16:30';document.getElementById('sHours').value=d.hours||'9.5';document.getElementById('odo1').value=d.odo_start||'';document.getElementById('odo2').value=d.odo_end||'';document.getElementById('fLit').value=d.fuel_liters||'';document.getElementById('fPrice').value=d.fuel_price||'';document.getElementById('fCost').value=d.fuel_cost||'';document.getElementById('fixStart').checked=d.fix_start!==false;document.getElementById('fixEnd').checked=!!d.fix_end;calcKm()}
+function saveDraft(){clearTimeout(ST.draftTimer);document.getElementById('syncLbl').textContent='⏳...';ST.draftTimer=setTimeout(async()=>{try{await sbRest('user_draft','POST',{user_id:ST.session.user.id,draft_json:collectDraft(),updated_at:new Date().toISOString()});document.getElementById('syncLbl').textContent='☁ Онлайн'}catch(_){document.getElementById('syncLbl').textContent='⚠ Офлайн'}},600)}
+
+async function saveShift(){
+  const sh=collectDraft(); if(!sh.date){toast('Укажите дату','err');return}
+  await sbRest('user_shifts','POST',{user_id:ST.session.user.id,shift_date:sh.date,shift_json:sh,updated_at:new Date().toISOString()});
+  if(sh.odo_end) await saveProfile({last_odometer:+sh.odo_end});
+  const rows=await sbRest('user_shifts','GET',null,`?user_id=eq.${ST.session.user.id}&order=updated_at.desc`);
+  ST.shifts=(rows||[]).map(x=>x.shift_json); renderArchive(); toast('Смена сохранена в облако!','ok');
+}
+function exportCsvShift(){
+  const sh=collectDraft();
+  const rows=[['№','Дата','Адрес','Цель','Топливо_л','Сумма_руб']].concat((sh.items||[]).map((x,i)=>[i+1,sh.date,x.address,x.goal,sh.fuel_liters||'',sh.fuel_cost||'']));
+  const csv='\uFEFF'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})); a.download=`Путевой_${sh.date||'day'}.csv`; a.click();
+}
+function renderArchive(){document.getElementById('archWrap').innerHTML=ST.shifts.map((s,i)=>`<div class="item" style="border:1px solid var(--border);border-radius:12px;margin-bottom:8px"><div><strong>📅 ${esc(s.date)}</strong> • ${(s.items||[]).length} точек</div><button class="btn btn-soft btn-sm" onclick="loadArch(${i})">Открыть</button></div>`).join('')||'<div class="sub">Пусто</div>'}
+function loadArch(i){applyDraft(ST.shifts[i]);renderRoute();goPage('route');toast('Загружено','ok')}
+
+function renderDb(){const q=(document.getElementById('dbQ').value||'').toLowerCase();const flt=ST.points.filter(p=>!q||`${p.name} ${p.address}`.toLowerCase().includes(q));document.getElementById('dbCnt').textContent=flt.length;document.getElementById('dbList').innerHTML=flt.map(p=>`<div class="item" onclick="selDb('${esc(p.id)}')"><div><strong>${esc(p.name)}</strong><div class="sub">${esc(p.address||'—')}</div></div><span class="sub">${p.lat!=null?'GPS OK':'—'}</span></div>`).join('')}
+function selDb(id){const p=ST.points.find(x=>x.id===id);if(!p)return;ST.selDb=id;fCat.value=p.category||'Врач';fName.value=p.name||'';fShort.value=p.short_goal||'';fAddr.value=p.address||'';fGeo.value=p.geo_address||'';fLat.value=p.lat??'';fLon.value=p.lon??'';btnDelDb.style.display='inline-flex'}
+function newDb(){ST.selDb=null;fName.value=fShort.value=fAddr.value=fGeo.value=fLat.value=fLon.value='';btnDelDb.style.display='none'}
+async function geoDb(){const c=await geoOne(fGeo.value||fAddr.value);if(c){fLat.value=c[0];fLon.value=c[1];toast('GPS найден','ok')}}
+async function saveDb(){
+  const rec={id:ST.selDb||('c_'+Date.now()),category:fCat.value,name:fName.value.trim(),short_goal:fShort.value.trim()||'Поездка',address:fAddr.value.trim(),geo_address:fGeo.value.trim()||fAddr.value.trim(),lat:fLat.value?+fLat.value:null,lon:fLon.value?+fLon.value:null};
+  const i=ST.points.findIndex(x=>x.id===rec.id); if(i>=0)ST.points[i]=rec; else ST.points.push(rec);
+  await sbRest('user_points','POST',{user_id:ST.session.user.id,points_json:ST.points,updated_at:new Date().toISOString()});
+  renderDb();renderPicker();toast('Сохранено в облако','ok');
+}
+async function delDb(){if(!ST.selDb)return;ST.points=ST.points.filter(x=>x.id!==ST.selDb);await sbRest('user_points','POST',{user_id:ST.session.user.id,points_json:ST.points,updated_at:new Date().toISOString()});newDb();renderDb();renderPicker()}
+
+async function saveProfile(patch){ST.profile={...ST.profile,...patch};await sbRest('profiles','POST',{user_id:ST.session.user.id,...ST.profile,updated_at:new Date().toISOString()});syncUI()}
+async function geoHome(){const c=await geoOne(pHome.value);if(c){pLat.value=c[0];pLon.value=c[1];toast('GPS дома найден','ok')}}
+async function saveAllSettings(){await saveProfile({home_address:pHome.value.trim(),home_lat:pLat.value?+pLat.value:null,home_lon:pLon.value?+pLon.value:null,auto_home_start:pAuto.checked,driver_short:pDriver.value.trim(),car_model:pCar.value.trim(),car_plate:pPlate.value.trim()});toast('Сохранено!','ok')}
+
+function openCustomPt(){ST.editIdx=null;pmAddr.value=pmGoal.value=pmGeo.value='';document.getElementById('ptModal').classList.add('open')}
+function closePt(){document.getElementById('ptModal').classList.remove('open')}
+function savePt(){const it={name:pmGoal.value||'Точка',category:'Офис / Прочее',address:pmAddr.value.trim(),geo_address:pmGeo.value.trim()||pmAddr.value.trim(),goal:pmGoal.value.trim()||'Поездка',lat:null,lon:null,priority:2,leg_info:'—'};if(!it.address)return;if(pmLeg.value==='both'){ST.route.push({...it,leg_type:'outbound'});ST.route.push({...it,leg_type:'return'})}else ST.route.push({...it,leg_type:pmLeg.value});closePt();renderRoute();saveDraft()}
+
+window.addEventListener('DOMContentLoaded',async()=>{
+  const raw=localStorage.getItem('kislorod_sb_sess');
+  if(raw){try{ST.session=JSON.parse(raw);await loadCloudState(false);showApp()}catch(_){showOut=true}}
+});
+</script>
+</body>
+</html>
