@@ -8,6 +8,7 @@
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>Кислород — Помощник водителя</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   :root{--cyan:#00ACE0;--navy:#085894;--bg:#F6F9FC;--card:#FFF;--border:#E2ECF3;--input:#F2F6FA;--text:#162433;--muted:#66798D;--ok:#12A16B;--yandex:#FFCC00;--danger:#DC3545;--ret:#5B21B6;--ret-bg:#F3F0FF;--r:16px}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -38,6 +39,7 @@
   .btn-cyan{background:var(--cyan);color:#FFF}.btn-navy{background:var(--navy);color:#FFF}.btn-ok{background:var(--ok);color:#FFF}.btn-ya{background:var(--yandex);color:#18181B}.btn-soft{background:var(--input);color:var(--navy);border:1px solid var(--border)}.btn-ret{background:var(--ret-bg);color:var(--ret)}.btn-del{background:#FEF1F2;color:var(--danger)}.btn-sm{padding:6px 11px;font-size:12px;min-height:34px}
   .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .home-box{background:#F0FBF6;border:1px solid #B7EBD2;border-radius:12px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:#0B6B46}
+  .import-box{background:#F0F7FF;border:1px dashed #7CB8F0;border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
   .list{max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;background:#FFF}
   .item{padding:10px 12px;border-bottom:1px solid #F0F5F9;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
   .item:hover{background:#F4FBFE}
@@ -191,7 +193,7 @@
             </div>
             <div class="row">
               <button class="btn btn-ok" onclick="saveShift()">💾 Сохранить день в облако</button>
-              <button class="btn btn-cyan" onclick="exportCsvShift()">📄 Скачать отчёт (.csv для Excel)</button>
+              <button class="btn btn-cyan" onclick="exportCsvShift()">📄 Скачать отчёт (.xlsx)</button>
             </div>
           </div>
         </div>
@@ -205,22 +207,38 @@
     <section id="page-db" class="page">
       <div class="grid2">
         <div class="card">
-          <div class="head"><div class="title">База (<span id="dbCnt">0</span>)</div><button class="btn btn-cyan btn-sm" onclick="newDb()">+ Новая</button></div>
+          <div class="head">
+            <div class="title">Общая база (<span id="dbCnt">0</span>)</div>
+            <button class="btn btn-cyan btn-sm" onclick="newDb()">+ Новая</button>
+          </div>
+          <div class="import-box">
+            <div class="sub" style="color:var(--navy);font-weight:700">📊 Общая база для всех пользователей + загрузка Excel</div>
+            <div class="row">
+              <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="display:none" onchange="handleImportExcel(event)">
+              <button class="btn btn-navy btn-sm" onclick="document.getElementById('importFile').click()">📥 Загрузить Excel в общую базу</button>
+              <button class="btn btn-soft btn-sm" onclick="exportDbExcel()">📤 Скачать Excel</button>
+            </div>
+            <label class="row" style="font-size:12px;color:var(--muted)">
+              <input type="checkbox" id="impReplace"> Полностью перезаписать общую базу (обычно оставлять выключенным)
+            </label>
+          </div>
           <input id="dbQ" class="input" style="margin-bottom:8px" placeholder="Поиск..." oninput="renderDb()">
           <div class="list" id="dbList"></div>
         </div>
         <div class="card">
-          <div class="head"><div class="title">Карточка</div></div>
+          <div class="head"><div class="title">Карточка (сохраняется всем)</div></div>
           <div style="display:flex;flex-direction:column;gap:8px">
             <select id="fCat" class="select"><option>Врач</option><option>МЦ / Филиал</option><option>АЗС / Мойка</option><option>Офис / Прочее</option></select>
             <input id="fName" class="input" placeholder="ФИО / Название">
             <input id="fShort" class="input" placeholder="Цель (напр. Заправка)">
             <input id="fAddr" class="input" placeholder="Адрес">
+            <input id="fRole" class="input" placeholder="Примечание (напр. Авто нет)">
+            <input id="fPhone" class="input" placeholder="Телефон">
             <input id="fGeo" class="input" placeholder="Адрес для карт">
             <div class="row"><input id="fLat" class="input" style="flex:1" placeholder="Широта"><input id="fLon" class="input" style="flex:1" placeholder="Долгота"></div>
             <button class="btn btn-ya" onclick="geoDb()">🌍 Найти GPS</button>
-            <button class="btn btn-ok" onclick="saveDb()">💾 Сохранить</button>
-            <button class="btn btn-del" id="btnDelDb" style="display:none" onclick="delDb()">Удалить</button>
+            <button class="btn btn-ok" onclick="saveDb()">💾 Сохранить в общую базу</button>
+            <button class="btn btn-del" id="btnDelDb" style="display:none" onclick="delDb()">Удалить из общей базы</button>
           </div>
         </div>
       </div>
@@ -322,8 +340,8 @@ let ST = {
   shift:{date:'',start_time:'07:00',end_time:'16:30',hours:'9.5',odo_start:'',odo_end:'',fuel_liters:'',fuel_price:'',fuel_cost:''}
 };
 
-function toast(m,t=''){const d=document.createElement('div');d.className='toast '+t;d.textContent=m;document.getElementById('toasts').appendChild(d);setTimeout(()=>d.remove(),2800);}
-function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));}
+function toast(m,t=''){const d=document.createElement('div');d.className='toast '+t;d.textContent=m;document.getElementById('toasts').appendChild(d);setTimeout(()=>d.remove(),3200);}
+function esc(s){return String(s||'').replace(/[&<>"']/g,m=>({'&':'&','<':'<','>':'>','"':'"',"'":'''}[m]));}
 function todayStr(){const d=new Date();return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;}
 
 async function sbAuth(path,body){const r=await fetch(`${SB_URL}/auth/v1/${path}`,{method:'POST',headers:{'Content-Type':'application/json','apikey':SB_KEY},body:JSON.stringify(body)});const j=await r.json();if(!r.ok)throw new Error(j.msg||j.error_description||j.message||'Ошибка входа');return j;}
@@ -348,6 +366,22 @@ async function authSubmit(e){
 function saveSession(res){SESSION=res;const p=JSON.parse(atob(res.access_token.split('.')[1]));USER={id:p.sub,email:res.user?.email||aEmail.value.trim()};localStorage.setItem('kislorod_sb_sess',JSON.stringify({session:res,user:USER}));}
 function signOut(){localStorage.removeItem('kislorod_sb_sess');location.reload();}
 
+function pointKey(p){return `${(p.name||'').toLowerCase().trim()}|${(p.address||'').toLowerCase().trim()}`;}
+
+async function upsertSharedPoints(items){
+  if(!items.length)return;
+  const payload=items.map((p,i)=>({
+    id:p.id||p.point_id||('pt_'+Date.now()+'_'+i),
+    data:{...p,id:p.id||p.point_id||('pt_'+Date.now()+'_'+i)},
+    updated_at:new Date().toISOString()
+  }));
+  await sbRest('shared_points?on_conflict=id',{
+    method:'POST',
+    headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
+    body:JSON.stringify(payload)
+  });
+}
+
 async function bootApp(){
   authWrap.style.display='none';app.classList.add('on');
   try{
@@ -357,13 +391,51 @@ async function bootApp(){
   }catch(e){console.warn('profiles err:',e);}
 
   try{
+    let sharedRows=[];
+    let sharedOk=true;
+    try{sharedRows=await sbRest('shared_points?select=id,data')||[];}
+    catch(e){sharedOk=false;console.warn('shared_points err:',e);}
+
     const rowsPts=await sbRest(`user_points?user_id=eq.${USER.id}&limit=1`);
-    let pts=rowsPts?.[0]?.points_json;
-    if(!Array.isArray(pts)||!pts.length){
-      pts=[...SEED_POINTS];
-      await sbRest('user_points?on_conflict=user_id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:USER.id,points_json:pts,updated_at:new Date().toISOString()})});
+    const userPts=Array.isArray(rowsPts?.[0]?.points_json)?rowsPts[0].points_json:[];
+
+    const merged=[];
+    const byId=new Map();
+    const byKey=new Map();
+
+    const addMerged=item=>{
+      const norm={...item,id:item.id||item.point_id||('pt_'+merged.length)};
+      const k=pointKey(norm);
+      if(byId.has(norm.id)){
+        const idx=byId.get(norm.id);
+        merged[idx]={...merged[idx],...norm};
+      }else if(k!=='|'&&byKey.has(k)){
+        const idx=byKey.get(k);
+        merged[idx]={...merged[idx],...norm};
+      }else{
+        const idx=merged.length;
+        merged.push(norm);
+        byId.set(norm.id,idx);
+        if(k!=='|')byKey.set(k,idx);
+      }
+    };
+
+    if(sharedRows.length){
+      sharedRows.forEach(r=>addMerged({...(r.data||{}),id:r.id}));
+      userPts.forEach(addMerged);
+    }else if(userPts.length){
+      userPts.forEach(addMerged);
+      if(sharedOk){
+        try{await upsertSharedPoints(merged);}catch(e){console.warn('seed shared err:',e);}
+      }
+    }else{
+      SEED_POINTS.forEach(addMerged);
+      if(sharedOk){
+        try{await upsertSharedPoints(merged);}catch(e){console.warn('seed shared err:',e);}
+      }
     }
-    ST.points=pts.map((r,i)=>({...r,id:r.id||r.point_id||('pt_'+i)}));
+
+    ST.points=merged;
   }catch(e){console.warn('points err:',e);ST.points=[...SEED_POINTS];syncLbl.textContent='⚠ Офлайн';}
 
   try{ST.shifts=await sbRest(`user_shifts?user_id=eq.${USER.id}&order=shift_date.desc&limit=50`)||[];}catch{ST.shifts=[];}
@@ -390,6 +462,7 @@ function syncUI(){
 
 async function saveProfile(patch){ST.profile={...ST.profile,...patch};await sbRest(`profiles?user_id=eq.${USER.id}`,{method:'PATCH',headers:{'Prefer':'return=minimal'},body:JSON.stringify(patch)});syncUI();toast('Сохранено','ok');}
 async function saveAllSettings(){await saveProfile({home_address:pHome.value.trim(),home_lat:parseFloat(pLat.value)||null,home_lon:parseFloat(pLon.value)||null,auto_home_start:pAuto.checked,driver_short:pDriver.value.trim(),car_model:pCar.value.trim(),car_plate:pPlate.value.trim()});}
+async function geoHome(){const c=await geocode(pHome.value.trim());if(c){pLat.value=c[0].toFixed(6);pLon.value=c[1].toFixed(6);toast('Координаты дома найдены','ok');}else toast('Не найдено','err');}
 
 let draftTimer=null;
 function saveDraft(){
@@ -409,7 +482,7 @@ function renderPicker(){
   const q=qInput.value.trim().toLowerCase();
   if(!q)onlineBox.style.display='none';
   const rows=ST.points.filter(p=>(CAT==='Все'||(CAT==='Врач'&&p.category==='Врач'))&&(!q||`${p.name} ${p.address} ${p.role} ${p.category}`.toLowerCase().includes(q)));
-  pickerList.innerHTML=rows.map(p=>`<div class="item" onclick="askDir('${p.id}')"><div><div style="font-weight:700">${esc(p.name)}</div><div class="sub">${esc(p.address||'адрес не указан')}</div></div><span class="btn btn-cyan btn-sm">+</span></div>`).join('')||'<div class="item"><span class="sub">Ничего не найдено</span></div>';
+  pickerList.innerHTML=rows.map(p=>`<div class="item" onclick="askDir('${esc(p.id)}')"><div><div style="font-weight:700">${esc(p.name)}</div><div class="sub">${esc(p.address||'адрес не указан')}</div></div><span class="btn btn-cyan btn-sm">+</span></div>`).join('')||'<div class="item"><span class="sub">Ничего не найдено</span></div>';
 }
 
 async function searchOnline(){
@@ -508,45 +581,165 @@ function closePt(){ptModal.classList.remove('open');}
 function savePt(){PEND={id:'c_'+Date.now(),name:pmAddr.value.trim(),short_goal:pmGoal.value.trim()||'Точка',address:pmAddr.value.trim(),geo_address:pmGeo.value.trim()||pmAddr.value.trim(),lat:null,lon:null};addDir(pmLeg.value);closePt();}
 
 function calcKm(){const a=parseFloat(odo1.value),b=parseFloat(odo2.value);kmOut.value=(!isNaN(a)&&!isNaN(b)&&b>=a)?(b-a).toFixed(1):'—';}
-function calcFuel(){const l=parseFloat(fLit.value),p=parseFloat(fPrice.value);if(!isNaN(l)&&!isNaN(p)&&!fCost.value)fCost.value=(l*p).toFixed(2);}
+function calcFuel(){const l=parseFloat(fLit.value),p=parseFloat(fPrice.value);if(!isNaN(l)&&!isNaN(p))fCost.value=(l*p).toFixed(2);}
 
 async function saveShift(){
-  const row={user_id:USER.id,shift_date:sDate.value||todayStr(),driver_name:ST.profile.driver_short,car_model:ST.profile.car_model,plate:ST.profile.car_plate,start_time:sStart.value,end_time:sEnd.value,hours:parseFloat(sHours.value)||0,odo_start:parseFloat(odo1.value)||null,odo_end:parseFloat(odo2.value)||null,km_total:parseFloat(kmOut.value)||0,fuel_liters:parseFloat(fLit.value)||0,fuel_price:parseFloat(fPrice.value)||0,fuel_cost:parseFloat(fCost.value)||0,route_json:ST.route};
-  await sbRest('user_shifts?on_conflict=user_id,shift_date',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify(row)});
-  ST.shifts=await sbRest(`user_shifts?user_id=eq.${USER.id}&order=shift_date.desc&limit=50`)||[];
-  renderArchive();toast('Смена сохранена в облако','ok');
+  const row={
+    user_id:USER.id,
+    shift_date:sDate.value||todayStr(),
+    start_time:sStart.value,end_time:sEnd.value,hours:sHours.value,
+    odo_start:odo1.value?+odo1.value:null,odo_end:odo2.value?+odo2.value:null,
+    fuel_liters:fLit.value?+fLit.value:null,fuel_price:fPrice.value?+fPrice.value:null,fuel_cost:fCost.value?+fCost.value:null,
+    route_json:ST.route
+  };
+  try{
+    await sbRest('user_shifts',{method:'POST',headers:{'Prefer':'return=minimal'},body:JSON.stringify(row)});
+    ST.shifts=await sbRest(`user_shifts?user_id=eq.${USER.id}&order=shift_date.desc&limit=50`)||[];
+    renderArchive();toast('Смена сохранена в облако','ok');
+  }catch(e){toast('Ошибка сохранения: '+e.message,'err');}
 }
-
-function renderArchive(){archWrap.innerHTML=ST.shifts.map(s=>`<div class="item"><div><strong>${esc(s.shift_date)}</strong> • ${s.km_total||0} км • ${(s.route_json||[]).length} точек</div><button class="btn btn-soft btn-sm" onclick='loadShift(${JSON.stringify(s.shift_date)})'>Открыть</button></div>`).join('')||'<div class="sub">Пока пусто</div>';}
-function loadShift(d){const s=ST.shifts.find(x=>x.shift_date===d);if(!s)return;ST.route=s.route_json||[];ST.shift={date:s.shift_date,start_time:s.start_time,end_time:s.end_time,hours:s.hours,odo_start:s.odo_start||'',odo_end:s.odo_end||'',fuel_liters:s.fuel_liters||'',fuel_price:s.fuel_price||'',fuel_cost:s.fuel_cost||''};syncUI();renderRoute();goPage('route');}
 
 function exportCsvShift(){
-  const lines=['Дата;Начало;Конец;Часы;Пробег км;Литры;Сумма руб',`${sDate.value};${sStart.value};${sEnd.value};${sHours.value};${kmOut.value};${fLit.value};${fCost.value}`];
-  const blob=new Blob(['\uFEFF'+lines.join('\n')],{type:'text/csv;charset=utf-8;'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`kislorod_${sDate.value||'shift'}.csv`;a.click();
+  if(typeof XLSX==='undefined'){toast('Библиотека Excel не загрузилась','err');return;}
+  const rows=ST.route.map((r,i)=>({'№':i+1,'Плечо':r.leg_type==='outbound'?'Туда':'Обратно','Адрес':r.address||r.name,'Цель':r.short_goal||'','Расстояние':r.leg_info||''}));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Маршрут');
+  XLSX.writeFile(wb,`Kislorod_${(sDate.value||todayStr()).replace(/\./g,'-')}.xlsx`);
 }
 
-function renderDb(){const q=dbQ.value.trim().toLowerCase(),rows=ST.points.filter(p=>!q||`${p.name} ${p.address}`.toLowerCase().includes(q));dbCnt.textContent=rows.length;dbList.innerHTML=rows.map(p=>`<div class="item" onclick="editDb('${p.id}')"><div><strong>${esc(p.name)}</strong><div class="sub">${esc(p.address||'')}</div></div></div>`).join('');}
-function newDb(){EDIT_ID=null;fCat.value='Врач';fName.value=fShort.value=fAddr.value=fGeo.value=fLat.value=fLon.value='';btnDelDb.style.display='none';}
-function editDb(id){const p=ST.points.find(x=>x.id===id);if(!p)return;EDIT_ID=id;fCat.value=p.category;fName.value=p.name;fShort.value=p.short_goal||'';fAddr.value=p.address||'';fGeo.value=p.geo_address||'';fLat.value=p.lat||'';fLon.value=p.lon||'';btnDelDb.style.display='inline-flex';}
-async function geoDb(){const c=await geocode(fGeo.value||fAddr.value);if(c){fLat.value=c[0];fLon.value=c[1];toast('GPS найден','ok');}}
-async function geoHome(){const c=await geocode(pHome.value);if(c){pLat.value=c[0];pLon.value=c[1];toast('GPS дома найден','ok');}}
-async function saveDb(){
-  const pid=EDIT_ID||'pt_'+Date.now();
-  const item={id:pid,point_id:pid,category:fCat.value,name:fName.value.trim(),short_goal:fShort.value.trim()||fName.value.trim(),address:fAddr.value.trim(),geo_address:fGeo.value.trim()||fAddr.value.trim(),lat:parseFloat(fLat.value)||null,lon:parseFloat(fLon.value)||null};
-  const i=ST.points.findIndex(x=>x.id===pid);if(i>=0)ST.points[i]=item;else ST.points.push(item);
-  await sbRest('user_points?on_conflict=user_id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:USER.id,points_json:ST.points,updated_at:new Date().toISOString()})});
-  EDIT_ID=pid;renderDb();renderPicker();toast('Сохранено в базе','ok');
+function renderArchive(){
+  if(!ST.shifts.length){archWrap.innerHTML='<div class="sub">Архив пока пуст</div>';return;}
+  archWrap.innerHTML=`<div class="tbl-wrap" style="border-radius:12px"><table><thead><tr><th>Дата</th><th>Часы</th><th>Пробег</th><th>Топливо</th><th>Точек</th></tr></thead><tbody>${ST.shifts.map(s=>`<tr><td><strong>${esc(s.shift_date)}</strong></td><td>${esc(s.hours||'—')}</td><td>${(s.odo_start!=null&&s.odo_end!=null)?(s.odo_end-s.odo_start).toFixed(1)+' км':'—'}</td><td>${s.fuel_liters?s.fuel_liters+' л / '+(s.fuel_cost||'')+' ₽':'—'}</td><td>${Array.isArray(s.route_json)?s.route_json.length:0}</td></tr>`).join('')}</tbody></table></div>`;
 }
+
+function renderDb(){
+  const q=(dbQ.value||'').trim().toLowerCase();
+  const rows=ST.points.filter(p=>!q||`${p.name} ${p.address} ${p.role} ${p.category} ${p.phone||''}`.toLowerCase().includes(q));
+  dbCnt.textContent=ST.points.length;
+  dbList.innerHTML=rows.map(p=>`<div class="item" onclick="editDb('${esc(p.id)}')"><div><div style="font-weight:700">${esc(p.name)}</div><div class="sub">${esc(p.category||'')} • ${esc(p.address||'адрес не указан')}</div></div></div>`).join('')||'<div class="item"><span class="sub">Пусто</span></div>';
+}
+
+function newDb(){EDIT_ID=null;fCat.value='Врач';fName.value='';fShort.value='';fAddr.value='';fRole.value='';fPhone.value='';fGeo.value='';fLat.value='';fLon.value='';btnDelDb.style.display='none';}
+function editDb(id){
+  const p=ST.points.find(x=>x.id===id);if(!p)return;
+  EDIT_ID=p.id;fCat.value=p.category||'Врач';fName.value=p.name||'';fShort.value=p.short_goal||'';
+  fAddr.value=p.address||'';fRole.value=p.role||'';fPhone.value=p.phone||'';
+  fGeo.value=p.geo_address||'';fLat.value=p.lat??'';fLon.value=p.lon??'';
+  btnDelDb.style.display='inline-flex';
+}
+async function geoDb(){const c=await geocode(fGeo.value.trim()||fAddr.value.trim());if(c){fLat.value=c[0].toFixed(6);fLon.value=c[1].toFixed(6);toast('GPS найден','ok');}else toast('Не найдено','err');}
+
+async function saveDb(){
+  const name=fName.value.trim();if(!name){toast('Укажите ФИО / Название','err');return;}
+  const obj={
+    id:EDIT_ID||('pt_'+Date.now()),
+    category:fCat.value,name,
+    short_goal:fShort.value.trim()||name.split(' ')[0],
+    address:fAddr.value.trim(),role:fRole.value.trim(),phone:fPhone.value.trim(),
+    geo_address:fGeo.value.trim()||fAddr.value.trim(),
+    lat:fLat.value!==''?parseFloat(fLat.value):null,
+    lon:fLon.value!==''?parseFloat(fLon.value):null
+  };
+  if(EDIT_ID){const i=ST.points.findIndex(x=>x.id===EDIT_ID);if(i>=0)ST.points[i]=obj;}
+  else ST.points.push(obj);
+  try{await upsertSharedPoints([obj]);renderDb();renderPicker();toast('Сохранено в общую базу','ok');newDb();}
+  catch(e){toast('Ошибка сохранения: '+e.message,'err');}
+}
+
 async function delDb(){
   if(!EDIT_ID)return;
-  ST.points=ST.points.filter(x=>x.id!==EDIT_ID);
-  await sbRest('user_points?on_conflict=user_id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:USER.id,points_json:ST.points,updated_at:new Date().toISOString()})});
-  newDb();renderDb();renderPicker();toast('Удалено','ok');
+  const delId=EDIT_ID;
+  ST.points=ST.points.filter(x=>x.id!==delId);
+  try{await sbRest(`shared_points?id=eq.${encodeURIComponent(delId)}`,{method:'DELETE'});renderDb();renderPicker();newDb();toast('Удалено из общей базы','ok');}
+  catch(e){toast('Ошибка: '+e.message,'err');}
 }
 
-if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
-(async()=>{const raw=localStorage.getItem('kislorod_sb_sess');if(raw){try{const d=JSON.parse(raw);SESSION=d.session;USER=d.user;await bootApp();}catch{localStorage.removeItem('kislorod_sb_sess');}}})();
+function exportDbExcel(){
+  if(typeof XLSX==='undefined'){toast('Библиотека Excel не загрузилась','err');return;}
+  const rows=ST.points.map(p=>({
+    'Категория':p.category||'Врач',
+    'ФИО / Название':p.name||'',
+    'Кратко / Цель':p.short_goal||'',
+    'Адрес':p.address||'',
+    'Примечание':p.role||'',
+    'Телефон':p.phone||'',
+    'Адрес для карт':p.geo_address||'',
+    'Широта':p.lat??'',
+    'Долгота':p.lon??''
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'База');
+  XLSX.writeFile(wb,'Kislorod_Baza.xlsx');
+  toast('Файл Excel скачан','ok');
+}
+
+function handleImportExcel(e){
+  const file=e.target.files?.[0];
+  e.target.value='';
+  if(!file)return;
+  if(typeof XLSX==='undefined'){toast('Библиотека Excel не загрузилась','err');return;}
+  const reader=new FileReader();
+  reader.onload=async ev=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(ev.target.result),{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const raw=XLSX.utils.sheet_to_json(ws,{defval:''});
+      const imported=[];
+      raw.forEach((r,idx)=>{
+        const get=(keys)=>{for(const k of keys){for(const rk of Object.keys(r)){if(rk.trim().toLowerCase()===k)return String(r[rk]??'').trim();}}return '';};
+        const name=get(['фио / название','фио','название','name','имя']);
+        if(!name)return;
+        const latS=get(['широта','lat']).replace(',','.');
+        const lonS=get(['долгота','lon','lng']).replace(',','.');
+        imported.push({
+          id:get(['id'])||('xl_'+Date.now()+'_'+idx),
+          category:get(['категория','category','тип'])||'Врач',
+          name,
+          short_goal:get(['кратко / цель','цель','кратко','short_goal'])||name.split(' ')[0],
+          address:get(['адрес','address']),
+          role:get(['примечание','роль','комментарий','role']),
+          phone:get(['телефон','тел','phone']),
+          geo_address:get(['адрес для карт','geo_address'])||get(['адрес','address']),
+          lat:latS!==''&&!isNaN(parseFloat(latS))?parseFloat(latS):null,
+          lon:lonS!==''&&!isNaN(parseFloat(lonS))?parseFloat(lonS):null
+        });
+      });
+      if(!imported.length){toast('В файле не найдены строки с колонкой «ФИО / Название»','err');return;}
+
+      const existingByKey=new Map(ST.points.map(x=>[pointKey(x),x.id]));
+      const toUpsert=imported.map(item=>{
+        const k=pointKey(item);
+        const matchId=existingByKey.get(k);
+        return matchId?{...item,id:matchId}:item;
+      });
+
+      if(impReplace.checked){
+        await sbRest('shared_points?id=neq.__none__',{method:'DELETE'});
+        await upsertSharedPoints(toUpsert);
+        ST.points=toUpsert;
+      }else{
+        await upsertSharedPoints(toUpsert);
+        const map=new Map(ST.points.map((x,i)=>[x.id,i]));
+        toUpsert.forEach(item=>{
+          if(map.has(item.id))ST.points[map.get(item.id)]={...ST.points[map.get(item.id)],...item};
+          else{map.set(item.id,ST.points.length);ST.points.push(item);}
+        });
+      }
+      renderDb();renderPicker();
+      toast(`Общая база обновлена (+${imported.length} строк). Всего: ${ST.points.length}`,'ok');
+    }catch(err){toast('Ошибка чтения Excel: '+err.message,'err');}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+(function init(){
+  try{
+    const saved=JSON.parse(localStorage.getItem('kislorod_sb_sess')||'null');
+    if(saved?.session?.access_token&&saved?.user){SESSION=saved.session;USER=saved.user;bootApp();}
+  }catch{}
+})();
 </script>
 </body>
 </html>
