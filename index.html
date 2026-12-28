@@ -398,7 +398,13 @@ async function authSubmit(e){
   }catch(err){authErr.textContent=err.message;authErr.style.display='block';}
 }
 
-function saveSession(res){SESSION=res;const p=JSON.parse(atob(res.access_token.split('.')[1]));USER={id:p.sub,email:res.user?.email||aEmail.value.trim()};localStorage.setItem('kislorod_sb_sess',JSON.stringify({session:res,user:USER}));}
+function saveSession(res){
+  const prevRefresh=SESSION?.refresh_token;
+  SESSION={...res,refresh_token:res.refresh_token||prevRefresh};
+  const p=JSON.parse(atob(SESSION.access_token.split('.')[1]));
+  USER={id:p.sub,email:res.user?.email||USER?.email||aEmail.value.trim()};
+  localStorage.setItem('kislorod_sb_sess',JSON.stringify({session:SESSION,user:USER}));
+}
 function signOut(){localStorage.removeItem('kislorod_sb_sess');location.reload();}
 
 function pointKey(p){return `${(p.name||'').toLowerCase().trim()}|${(p.address||'').toLowerCase().trim()}`;}
@@ -505,8 +511,24 @@ function saveDraft(){
   ST.shift={date:sDate.value,start_time:sStart.value,end_time:sEnd.value,hours:sHours.value,odo_start:odo1.value,odo_end:odo2.value,fuel_liters:fLit.value,fuel_price:fPrice.value,fuel_cost:fCost.value};
   clearTimeout(draftTimer);
   draftTimer=setTimeout(async()=>{
-    try{syncLbl.textContent='⏳';await sbRest('user_draft?on_conflict=user_id',{method:'POST',headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({user_id:USER.id,route:ST.route,shift:ST.shift,fix_start:fixStart.checked,fix_end:fixEnd.checked,updated_at:new Date().toISOString()})});syncLbl.textContent='☁ Онлайн';}
-    catch{syncLbl.textContent='⚠ Офлайн';}
+    syncLbl.textContent='⏳';
+    const ctrl=new AbortController();
+    const t=setTimeout(()=>ctrl.abort(),8000);
+    try{
+      await sbRest('user_draft?on_conflict=user_id',{
+        method:'POST',
+        signal:ctrl.signal,
+        headers:{'Prefer':'resolution=merge-duplicates,return=minimal'},
+        body:JSON.stringify({user_id:USER.id,route:ST.route,shift:ST.shift,fix_start:fixStart.checked,fix_end:fixEnd.checked,updated_at:new Date().toISOString()})
+      });
+      syncLbl.textContent='☁ Онлайн';
+      syncLbl.title='';
+    }catch(err){
+      syncLbl.textContent='⚠ Офлайн';
+      syncLbl.title=String(err?.message||err).slice(0,140);
+    }finally{
+      clearTimeout(t);
+    }
   },450);
 }
 
