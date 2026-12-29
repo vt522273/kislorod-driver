@@ -585,37 +585,104 @@ function clearRoute(){ST.route=[];renderRoute();saveDraft();}
 
 async function geocode(q){const r=await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=ru&q=${encodeURIComponent(q)}`);const a=await r.json();return a[0]?[+a[0].lat,+a[0].lon]:null;}
 async function osrmLeg(pts){
-  const coords=[];for(const p of pts){let c=(p.lat&&p.lon)?[p.lat,p.lon]:await geocode(p.geo_address||p.address||p.name);if(c){p.lat=c[0];p.lon=c[1];coords.push(`${c[1]},${c[0]}`);}}
+  const coords=[];
+  for(const p of pts){
+    let c=(p.lat&&p.lon)?[p.lat,p.lon]:await geocode(p.geo_address||p.address||p.name);
+    if(c){p.lat=c[0];p.lon=c[1];coords.push(`${c[1]},${c[0]}`);}
+  }
   if(coords.length<2)return null;
   const r=await fetch(`https://router.project-osrm.org/route/v1/driving/${coords.join(';')}?overview=false&steps=false`);
-  const j=await r.json();return j.routes?.[0]||null;
+  const j=await r.json();
+  return j.routes?.[0]||null;
 }
 
-function optLeg(arr,fixFirst){
-  if(arr.length<=2)return arr;
-  const start=fixFirst?[arr[0]]:[],rest=fixFirst?arr.slice(1):[...arr],out=[...start],dist=(a,b)=>(a.lat&&b.lat)?Math.hypot(a.lat-b.lat,a.lon-b.lon):99;
-  let cur=out[out.length-1]||rest.shift();if(!start.length)out.push(cur);
-  while(rest.length){rest.sort((a,b)=>dist(cur,a)-dist(cur,b));cur=rest.shift();out.push(cur);}
-  return out;
+function optLeg(arr, fixFirst, startFromPt = null, fixHomeEnd = false){
+  if(arr.length<=1)return [...arr];
+
+  let endPts = [];
+  let work = [...arr];
+
+  if(fixHomeEnd){
+    const homeIdx = work.findIndex(x=>x.is_home);
+    if(homeIdx>=0) endPts = work.splice(homeIdx, 1);
+  }
+
+  const dist=(a,b)=>(a&&b&&a.lat&&b.lat)?Math.hypot(a.lat-b.lat,a.lon-b.lon):99;
+  const out=[];
+
+  if(fixFirst && work.length){
+    out.push(work.shift());
+  }
+
+  let cur = startFromPt || out[out.length-1];
+  if(!cur && work.length){
+    cur = work.shift();
+    out.push(cur);
+  }
+
+  while(work.length){
+    work.sort((a,b)=>dist(cur,a)-dist(cur,b));
+    cur = work.shift();
+    out.push(cur);
+  }
+
+  return [...out, ...endPts];
 }
 
 async function optimizeRoute(){
-  btnOpt.disabled=true;optMsg.textContent='Строим маршрут...';
+  btnOpt.disabled=true;
+  optMsg.textContent='Строим маршрут...';
   try{
-    const out=ST.route.filter(x=>x.leg_type==='outbound'),ret=ST.route.filter(x=>x.leg_type!=='outbound');
-    const o1=optLeg(out,fixStart.checked);
-    let o2;
-    if(fixEnd.checked&&ret.length>1){const lastPt=ret[ret.length-1];o2=[...optLeg(ret.slice(0,-1),false),lastPt];}
-    else{o2=optLeg(ret,false);}
-    const r1=await osrmLeg(o1),r2=await osrmLeg(o2);
-    o1.forEach((p,i)=>p.leg_info=i===0&&p.is_home?'Старт':(r1?`+${(r1.distance/1000/Math.max(1,o1.length-1)).toFixed(1)} км • ${Math.round(r1.duration/60/Math.max(1,o1.length-1))} мин`:'—'));
-    o2.forEach((p,i)=>p.leg_info=i===o2.length-1&&p.is_home?'Финиш':(r2?`+${(r2.distance/1000/Math.max(1,o2.length)).toFixed(1)} км • ${Math.round(r2.duration/60/Math.max(1,o2.length))} мин`:'—'));
-    ST.route=[...o1,...o2];renderRoute();saveDraft();
-    const km=((r1?.distance||0)+(r2?.distance||0))/1000,mins=Math.round(((r1?.duration||0)+(r2?.duration||0))/60);
-    optMsg.textContent=`Готово: ${km.toFixed(1)} км • ~${mins} мин`;
-  }catch(e){optMsg.textContent='Ошибка: '+e.message;}finally{btnOpt.disabled=false;}
-}
+    const out = ST.route.filter(x=>x.leg_type==='outbound');
+    const ret = ST.route.filter(x=>x.leg_type!=='outbound');
 
+    // Геокодируем заранее, чтобы сортировка по расстоянию работала точно
+    for(const p of [...out, ...ret]){
+      if(!(p.lat && p.lon)){
+        const c = await geocode(p.geo_address || p.address || p.name);
+        if(c){ p.lat = c[0]; p.lon = c[1]; }
+      }
+    }
+
+    // 1. «Туда» — от старта
+    const o1 = optLeg(out, fixStart.checked, null, false);
+    const lastOut = o1.length ? o1[o1.length-1] : null;
+
+    // 2. «Обратно» — от последней точки «Туда», а Дом всегда в самом конце
+    const o2 = optLeg(ret, false, lastOut, fixEnd.checked || ret.some(x=>x.is_home));
+
+    const r1 = await osrmLeg(o1);
+    const r2 = lastOut && o2.length ? await osrmLeg([lastOut, ...o2]) : await osrmLeg(o2);
+
+    o1.forEach((p,i)=>{
+      if(i===0 && p.is_home){ p.leg_info='Старт'; return; }
+      const leg = r1?.legs?.[i-1];
+      p.leg_info = leg ? `+${(leg.distance/1000).toFixed(1)} км • ${Math.round(leg.duration/60)} мин` : '—';
+    });
+
+    o2.forEach((p,i)=>{
+      const legIdx = lastOut ? i : i-1;
+      const leg = r2?.legs?.[legIdx];
+      if(i===o2.length-1 && p.is_home){
+        p.leg_info = leg ? `Финиш (+${(leg.distance/1000).toFixed(1)} км • ${Math.round(leg.duration/60)} мин)` : 'Финиш';
+        return;
+      }
+      p.leg_info = leg ? `+${(leg.distance/1000).toFixed(1)} км • ${Math.round(leg.duration/60)} мин` : '—';
+    });
+
+    ST.route = [...o1, ...o2];
+    renderRoute();
+    saveDraft();
+
+    const km = ((r1?.distance||0) + (r2?.distance||0)) / 1000;
+    const mins = Math.round(((r1?.duration||0) + (r2?.duration||0)) / 60);
+    optMsg.textContent = `Готово: ${km.toFixed(1)} км • ~${mins} мин`;
+  }catch(e){
+    optMsg.textContent = 'Ошибка: ' + e.message;
+  }finally{
+    btnOpt.disabled = false;
+  }
+}
 async function calcDepart(){
   const idx=+depTarget.value,target=ST.route[idx];if(!target)return;
   const sub=ST.route.slice(0,idx+1);if(sub.length<2){toast('Добавьте дом и точку','err');return;}
