@@ -8,6 +8,8 @@
 <link rel="icon" type="image/png" href="./icon-192.png">
 <link rel="apple-touch-icon" href="./icon-192.png">
 <title>Кислород — Помощник водителя</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
 <style>
   :root{
@@ -26,34 +28,39 @@
   .ico{width:17px;height:17px;display:inline-block;vertical-align:middle;flex-shrink:0}
   .ico-sm{width:14px;height:14px}
 
+  /* Авторизация */
   .auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;background:linear-gradient(155deg,#E6F7FD,#F4F8FB 60%,#EBF7F6)}
   .auth-card{width:100%;max-width:420px;background:#FFF;border:1px solid var(--border);border-radius:22px;padding:24px 20px;box-shadow:0 16px 44px rgba(8,88,148,.12)}
   .tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--input);padding:4px;border-radius:12px;margin:14px 0}
   .tab{border:none;background:transparent;padding:10px;border-radius:9px;font-weight:700;color:var(--muted);cursor:pointer;font-size:inherit}
   .tab.active{background:#FFF;color:var(--navy);box-shadow:0 1px 4px rgba(0,0,0,.08)}
 
+  /* Каркас */
   .app{display:none;min-height:100vh;flex-direction:column}
   .app.on{display:flex}
-  .hdr{position:sticky;top:0;z-index:30;background:#FFF;border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+  .hdr{position:sticky;top:0;z-index:40;background:#FFF;border-bottom:1px solid var(--border);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
   .nav{display:flex;gap:5px;flex-wrap:wrap}
   .nav button{border:none;background:transparent;padding:8px 12px;border-radius:999px;font-weight:700;color:var(--text);cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:inherit}
   .nav button:hover{background:#F0F6FA}
   .nav button.active{background:#E5F6FD;color:var(--navy)}
 
-  .main{max-width:1400px;width:100%;margin:0 auto;padding:14px 14px 40px;flex:1}
+  .main{max-width:1420px;width:100%;margin:0 auto;padding:14px 14px 44px;flex:1}
   .page{display:none}.page.active{display:block}
-  .grid2{display:grid;grid-template-columns:390px 1fr;gap:14px;align-items:start}
+  .grid2{display:grid;grid-template-columns:385px 1fr;gap:14px;align-items:start}
   .stack{display:flex;flex-direction:column;gap:14px}
   .card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:15px 16px;box-shadow:0 2px 10px rgba(8,88,148,.04)}
   .head{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px;padding-bottom:9px;border-bottom:1px solid #EEF4F8}
   .title{font-weight:800;color:var(--navy);font-size:1.06em;display:inline-flex;align-items:center;gap:7px}
   .sub{font-size:.86em;color:var(--muted)}
   .banner{background:#EBF7FD;border:1px solid #BDE6F7;color:var(--navy);border-radius:12px;padding:9px 12px;margin-bottom:10px;font-size:.88em;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .home-strip{background:var(--ok-bg);border:1px solid #B7EBD2;color:#0B6B46;border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:.86em;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 
   .field label{display:block;font-size:.82em;font-weight:700;color:var(--muted);margin-bottom:4px}
-  .input,.select{width:100%;background:var(--input);border:1.5px solid #DCE7F0;border-radius:12px;padding:9px 12px;font-size:inherit;color:var(--text);outline:none;min-height:42px}
+  .input,.select{width:100%;background:var(--input);border:1.5px solid #DCE7F0;border-radius:11px;padding:8px 11px;font-size:inherit;color:var(--text);outline:none;min-height:40px}
   .input:focus,.select:focus{background:#FFF;border-color:var(--cyan)}
   .input[readonly]{background:#F7FAFC;color:var(--navy);font-weight:700}
+  .time-in{width:96px;min-height:32px;padding:4px 7px;border-radius:9px;border:1.5px solid #DCE7F0;background:#F8FBFD;font-size:.9em;font-weight:700;color:var(--navy)}
+  .time-in:focus{border-color:var(--cyan);background:#FFF;outline:none}
 
   .btn{border:none;border-radius:11px;padding:9px 14px;font-size:.92em;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;white-space:nowrap;text-decoration:none}
   .btn:disabled{opacity:.48;cursor:not-allowed}
@@ -70,9 +77,14 @@
   .btn-ico{padding:5px 8px;min-height:32px;min-width:32px;border-radius:9px}
   .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 
-  .home-box{background:var(--ok-bg);border:1px solid #B7EBD2;border-radius:12px;padding:9px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:.88em;color:#0B6B46}
+  /* Сегментный переключатель (Редактор / Чек-лист, Пробки) */
+  .seg{display:inline-flex;background:var(--input);border:1px solid var(--border);border-radius:11px;padding:3px;gap:3px;flex-wrap:wrap}
+  .seg button{border:none;background:transparent;padding:6px 11px;border-radius:8px;font-weight:700;font-size:.86em;color:var(--muted);cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+  .seg button.active{background:#FFF;color:var(--navy);box-shadow:0 1px 4px rgba(8,88,148,.12)}
+
   .import-box{background:#F0F7FF;border:1px dashed #7CB8F0;border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:8px}
   .gps-box{background:var(--warn-bg);border:1px solid #FDE68A;border-radius:12px;padding:10px 12px;margin-bottom:10px;display:flex;flex-direction:column;gap:7px}
+  .map-box{height:230px;width:100%;border-radius:12px;border:1.5px solid var(--border);overflow:hidden;background:#EBF4FA;position:relative;z-index:1}
 
   .list{max-height:420px;overflow-y:auto;border:1px solid var(--border);border-radius:12px;background:#FFF}
   .item{padding:10px 12px;border-bottom:1px solid #F0F5F9;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
@@ -80,17 +92,20 @@
   .item:last-child{border-bottom:none}
 
   .leg-h{padding:9px 12px;border-radius:12px 12px 0 0;font-size:.88em;font-weight:800;display:flex;justify-content:space-between;align-items:center}
-  .leg-out{background:#E5F6FD;color:var(--navy)}.leg-ret{background:var(--ret-bg);color:var(--ret)}
+  .leg-out{background:#E5F6FD;color:var(--navy)}.leg-ret{background:var(--ret-bg);color:var(--ret)}.leg-all{background:#ECFBF4;color:#0B6B46}
   .tbl-wrap{border:1px solid var(--border);border-radius:0 0 12px 12px;overflow-x:auto;background:#FFF;margin-bottom:12px}
   table{width:100%;border-collapse:collapse}
-  th,td{padding:9px 9px;border-bottom:1px solid #F0F5F9;text-align:left;vertical-align:middle}
-  th{background:#F7FAFC;color:var(--muted);font-size:.82em;font-weight:700}
-  tr.done-row{background:#F4FBF7;opacity:.7}
+  th,td{padding:8px 9px;border-bottom:1px solid #F0F5F9;text-align:left;vertical-align:middle}
+  th{background:#F7FAFC;color:var(--muted);font-size:.81em;font-weight:700}
+  tr.done-row{background:#F4FBF7;opacity:.68}
   tr.done-row strong{text-decoration:line-through;color:var(--muted)}
 
   .note-pill{display:inline-block;background:#F1F5F9;color:#475569;font-size:.78em;padding:2px 7px;border-radius:6px;margin-top:3px}
-  .eta{background:#E8F1FB;color:var(--navy);padding:3px 9px;border-radius:999px;font-size:.82em;font-weight:700;display:inline-block}
-  .eta-warn{background:var(--danger-bg);color:var(--danger);padding:3px 9px;border-radius:999px;font-size:.82em;font-weight:700;display:inline-block}
+  .tag-out{display:inline-block;background:#E5F6FD;color:var(--navy);font-size:.76em;font-weight:800;padding:2px 7px;border-radius:6px}
+  .tag-ret{display:inline-block;background:var(--ret-bg);color:var(--ret);font-size:.76em;font-weight:800;padding:2px 7px;border-radius:6px}
+  .eta{background:#E8F1FB;color:var(--navy);padding:3px 8px;border-radius:999px;font-size:.82em;font-weight:700;display:inline-block}
+  .eta-warn{background:var(--danger-bg);color:var(--danger);padding:3px 8px;border-radius:999px;font-size:.82em;font-weight:700;display:inline-block}
+  .eta-ok{background:var(--ok-bg);color:var(--ok);padding:3px 8px;border-radius:999px;font-size:.82em;font-weight:700;display:inline-block}
   .gps-ok{color:var(--ok);font-weight:700;font-size:.84em}
   .gps-bad{color:var(--danger);font-weight:700;font-size:.84em}
 
@@ -104,18 +119,18 @@
   .depart-out{margin-top:9px;background:#FFF;border:1px solid #D1E4F8;border-radius:11px;padding:10px;display:none}
   .form-g{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
 
-  /* Карточки маршрута для телефона */
-  .stop-cards{display:flex;flex-direction:column;gap:8px;padding:8px;background:#F8FBFD;border:1px solid var(--border);border-top:none;border-radius:0 0 12px 12px;margin-bottom:12px}
+  /* Карточки (чек-лист и мобильный вид) */
+  .stop-cards{display:flex;flex-direction:column;gap:8px;padding:9px;background:#F8FBFD;border:1px solid var(--border);border-top:none;border-radius:0 0 12px 12px;margin-bottom:12px}
   .stop-card{background:#FFF;border:1px solid var(--border);border-radius:12px;padding:11px;display:flex;flex-direction:column;gap:8px;box-shadow:0 1px 4px rgba(8,88,148,.05)}
-  .stop-card.done{background:#F3FBF7;border-color:#B7EBD2;opacity:.78}
+  .stop-card.done{background:#F3FBF7;border-color:#B7EBD2;opacity:.75}
   .stop-card.done .stop-addr{text-decoration:line-through;color:var(--muted)}
   .stop-top{display:flex;align-items:flex-start;gap:9px}
-  .stop-num{width:27px;height:27px;border-radius:8px;background:#E5F6FD;color:var(--navy);font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+  .stop-num{width:28px;height:28px;border-radius:8px;background:#E5F6FD;color:var(--navy);font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
   .stop-num.ret{background:var(--ret-bg);color:var(--ret)}
-  .stop-actions{display:flex;flex-wrap:wrap;gap:6px;padding-top:7px;border-top:1px solid #F1F5F9}
+  .stop-actions{display:flex;flex-wrap:wrap;gap:6px;padding-top:7px;border-top:1px solid #F1F5F9;align-items:center}
 
-  .phone-subtabs{display:none;grid-template-columns:1fr 1fr;gap:6px;background:#E2ECF3;padding:4px;border-radius:14px;margin-bottom:12px}
-  .phone-subtabs button{border:none;background:transparent;padding:11px 8px;border-radius:11px;font-weight:800;color:var(--navy);cursor:pointer;font-size:.95em;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+  .phone-subtabs{display:none;grid-template-columns:repeat(3,1fr);gap:5px;background:#E2ECF3;padding:4px;border-radius:14px;margin-bottom:12px}
+  .phone-subtabs button{border:none;background:transparent;padding:10px 6px;border-radius:10px;font-weight:800;color:var(--navy);cursor:pointer;font-size:.88em;display:inline-flex;align-items:center;justify-content:center;gap:5px}
   .phone-subtabs button.active{background:#FFF;box-shadow:0 2px 6px rgba(8,88,148,.12)}
 
   .bot-nav{display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;background:#FFF;border-top:1px solid var(--border);box-shadow:0 -4px 16px rgba(8,88,148,.08);padding:5px 4px calc(5px + env(safe-area-inset-bottom))}
@@ -165,8 +180,8 @@
   <div class="auth-card">
     <div style="text-align:center;margin-bottom:10px">
       <img src="./icon-192.png" style="width:62px;height:62px;border-radius:15px" alt="Кислород">
-      <h2 style="color:var(--navy);margin-top:8px">Кислород • Водитель <span class="ver-tag">v3.0</span></h2>
-      <div class="sub">Общая база и синхронизация между компьютером и телефоном</div>
+      <h2 style="color:var(--navy);margin-top:8px">Кислород • Водитель <span class="ver-tag">v4.0</span></h2>
+      <div class="sub">Маршруты по реальным дорогам и синхронизация ПК — телефон</div>
     </div>
     <div class="tabs">
       <button type="button" class="tab active" id="tLog" onclick="App.setAuthMode('login')">Вход</button>
@@ -178,7 +193,7 @@
       <div class="field"><label>Пароль</label><input id="aPass" class="input" type="password" required placeholder="минимум 6 символов"></div>
       <div id="regBox" style="display:none;flex-direction:column;gap:10px">
         <div class="field"><label>Ф.И.О. водителя</label><input id="aDriver" class="input" placeholder="Титовец М. Б."></div>
-        <div class="field"><label>Дом водителя (откуда выезжаете)</label><input id="aHome" class="input" value="Дом, г. Иваново, ул. Шуйская, д. 21а"></div>
+        <div class="field"><label>Дом водителя (скрытая точка расчёта)</label><input id="aHome" class="input" value="г. Иваново, ул. Шуйская, д. 21а"></div>
       </div>
       <button class="btn btn-cyan" id="aBtn" type="submit">Войти</button>
     </form>
@@ -190,7 +205,7 @@
     <div class="row" style="gap:9px">
       <img src="./icon-192.png" style="width:34px;height:34px;border-radius:9px" alt="O2">
       <div>
-        <div class="title">Кислород <span class="ver-tag">v3.0</span></div>
+        <div class="title">Кислород <span class="ver-tag">v4.0</span></div>
         <div class="sub" id="whoSub">—</div>
       </div>
     </div>
@@ -216,25 +231,24 @@
     <!-- ==================== МАРШРУТ ==================== -->
     <section id="page-route" class="page active">
       <div class="phone-subtabs">
-        <button id="phoneSubRoute" class="active" onclick="App.setPhoneTab('route')"><span data-ico="map"></span> Маршрут (<span id="phCnt">0</span>)</button>
-        <button id="phoneSubPicker" onclick="App.setPhoneTab('picker')"><span data-ico="plus"></span> Добавить точки</button>
+        <button id="phTabChecklist" class="active" onclick="App.setPhoneTab('checklist')"><span data-ico="check"></span> В дороге (<span id="phCnt1">0</span>)</button>
+        <button id="phTabBuild" onclick="App.setPhoneTab('build')"><span data-ico="map"></span> Сборка</button>
+        <button id="phTabPicker" onclick="App.setPhoneTab('picker')"><span data-ico="plus"></span> Добавить</button>
       </div>
 
       <div class="grid2">
+        <!-- Выбор точек -->
         <div class="card" id="colPicker">
           <div class="head">
             <div>
               <div class="title"><span data-ico="users"></span> 1. Выбор врачей и адресов</div>
-              <div class="sub">Нажмите на нужную строку, чтобы добавить в маршрут</div>
+              <div class="sub">Нажмите на нужную строку, чтобы добавить в день</div>
             </div>
           </div>
 
-          <div class="home-box">
+          <div class="home-strip">
             <span id="homeTxt" style="display:inline-flex;align-items:center;gap:6px;font-weight:700"></span>
-            <div class="row" style="gap:5px">
-              <button class="btn btn-ok btn-sm" onclick="App.putHomeStart()"><span data-ico="home"></span> Старт</button>
-              <button class="btn btn-ret btn-sm" onclick="App.putHomeEnd()"><span data-ico="home"></span> Финиш</button>
-            </div>
+            <span class="sub" style="color:#0B6B46">В маршрутный лист не пишется</span>
           </div>
 
           <div class="row" style="margin-bottom:8px">
@@ -254,19 +268,19 @@
           <button class="btn btn-soft" style="width:100%;margin-top:10px" onclick="App.openCustomPt()"><span data-ico="plus"></span> Добавить разовый адрес вручную</button>
         </div>
 
+        <!-- Правая часть -->
         <div class="stack" id="colRoute">
           <div class="card">
-            <div class="banner">
-              <span data-ico="bolt"></span>
-              <span><strong>Как работать:</strong> 1) добавьте точки → 2) нажмите <strong>«Построить маршрут»</strong> → 3) откройте <strong>«Яндекс.Карты»</strong> или отправьте на телефон.</span>
-            </div>
-
             <div class="head">
               <div>
                 <div class="title"><span data-ico="map"></span> 2. Маршрут дня (<span id="rCnt">0</span> из 15) <span id="doneBadge" class="sub" style="font-weight:700"></span></div>
-                <div class="sub">Порядок можно поправить стрелками вверх/вниз • Отмечайте выполненные точки</div>
+                <div class="sub">Дом учитывается скрыто при расчёте • При необходимости укажите поле «К времени»</div>
               </div>
               <div class="row">
+                <div class="seg" id="routeViewSeg">
+                  <button id="rvSplit" class="active" onclick="App.setRouteView('split')">Туда / Обратно</button>
+                  <button id="rvChecklist" onclick="App.setRouteView('checklist')">Чек-лист (единый)</button>
+                </div>
                 <button class="btn btn-soft btn-sm" id="btnUndo" style="display:none" onclick="App.undoLast()"><span data-ico="undo"></span> Отменить</button>
                 <button class="btn btn-soft btn-sm" id="btnRepeatLast" style="display:none" onclick="App.repeatLastShift()"><span data-ico="archive"></span> Прошлый день</button>
                 <button class="btn btn-ret btn-sm" onclick="App.copyDocsReturn()"><span data-ico="swap"></span> Всех в «Обратно»</button>
@@ -276,29 +290,38 @@
             <div id="legsWrap"></div>
           </div>
 
-          <div class="card">
-            <div class="head"><div class="title"><span data-ico="nav"></span> 3. Оптимизация и Яндекс.Карты</div></div>
-            <div class="row" style="margin-bottom:10px">
-              <select id="optMode" class="select" style="max-width:300px" onchange="App.saveProfile({opt_mode:this.value})">
-                <option value="smart_local">Умный: врачи -> МЦ/офис -> область</option>
-                <option value="tsp">Минимум километров (свободный порядок)</option>
-                <option value="trp">От ближних к дальним</option>
-              </select>
-              <label class="row" style="font-size:.9em;font-weight:600"><input type="checkbox" id="fixStart" checked onchange="App.renderRoute();App.saveDraft()"> Старт от дома</label>
-              <label class="row" style="font-size:.9em;font-weight:600"><input type="checkbox" id="fixEnd" checked onchange="App.renderRoute();App.saveDraft()"> Финиш дома</label>
+          <div class="card" id="cardOpt">
+            <div class="head">
+              <div class="title"><span data-ico="nav"></span> 3. Оптимизация по дорогам, погода и Карты</div>
+            </div>
+
+            <div class="row" style="margin-bottom:10px;justify-content:space-between">
+              <div class="row">
+                <span class="sub" style="font-weight:700">Дорога / погода:</span>
+                <div class="seg" id="trafficSeg">
+                  <button data-tf="1" class="active" onclick="App.setTraffic(1)">Свободно</button>
+                  <button data-tf="1.35" onclick="App.setTraffic(1.35)">Час пик (+35%)</button>
+                  <button data-tf="1.6" onclick="App.setTraffic(1.6)">Снег / гололёд (+60%)</button>
+                </div>
+              </div>
+              <label class="row" style="font-size:.88em;font-weight:600">
+                <input type="checkbox" id="useHomeCalc" checked onchange="App.saveDraft()"> Учитывать Дом при расчёте (скрыто)
+              </label>
             </div>
 
             <div class="row">
-              <button class="btn btn-cyan" id="btnOpt" onclick="App.optimizeRoute()"><span data-ico="bolt"></span> Построить маршрут</button>
+              <button class="btn btn-cyan" id="btnOpt" onclick="App.optimizeRoute()"><span data-ico="bolt"></span> Оптимизировать по времени</button>
+              <button class="btn btn-soft" id="btnRecalc" onclick="App.recalcCurrentOrder()" title="Посчитать километры и минуты для текущего порядка без перестановки точек"><span data-ico="sync"></span> Пересчитать км</button>
               <button class="btn btn-ya" onclick="App.openMaps('all')"><span data-ico="nav"></span> Яндекс.Карты (весь день)</button>
               <button class="btn btn-soft btn-sm" onclick="App.openMaps('outbound')">Карты: Туда</button>
               <button class="btn btn-ret btn-sm" onclick="App.openMaps('return')">Карты: Обратно</button>
               <button class="btn btn-navy btn-sm" onclick="App.openLinkModal()"><span data-ico="share"></span> На телефон</button>
             </div>
             <div id="optMsg" class="sub" style="margin-top:9px;font-weight:700;color:var(--navy)"></div>
+            <div id="homeFooterMsg" class="sub" style="margin-top:4px;color:var(--ok);font-weight:600"></div>
 
             <div class="depart">
-              <div class="title" style="font-size:.95em;margin-bottom:8px"><span data-ico="clock"></span> Во сколько выехать из дома, чтобы успеть вовремя?</div>
+              <div class="title" style="font-size:.95em;margin-bottom:8px"><span data-ico="clock"></span> Во сколько выехать из дома (с учётом погоды/пробок)?</div>
               <div class="depart-g">
                 <div class="field"><label>Куда нужно успеть</label><select id="depTarget" class="select"></select></div>
                 <div class="field"><label>Быть на месте к</label><input id="depTime" class="input" type="time" value="09:00"></div>
@@ -309,9 +332,9 @@
             </div>
           </div>
 
-          <div class="card">
+          <div class="card" id="cardShift">
             <div class="head">
-              <div class="title"><span data-ico="car"></span> 4. Учёт смены, пробега и топлива</div>
+              <div class="title"><span data-ico="car"></span> 4. Смена, одометр, топливо и маршрутный лист Excel</div>
               <button class="btn btn-soft btn-sm" id="btnCarryOdo" style="display:none" onclick="App.carryOverOdo()">Подставить прошлый одометр</button>
             </div>
             <div class="form-g">
@@ -330,7 +353,7 @@
             </div>
             <div class="row">
               <button class="btn btn-ok" id="btnSaveShift" onclick="App.saveShift()"><span data-ico="save"></span> Сохранить день в архив</button>
-              <button class="btn btn-cyan" onclick="App.exportShiftExcel()"><span data-ico="excel"></span> Скачать отчёт Excel</button>
+              <button class="btn btn-cyan" onclick="App.exportShiftExcel()"><span data-ico="excel"></span> Скачать маршрутный лист (.xlsx)</button>
             </div>
           </div>
         </div>
@@ -350,7 +373,7 @@
             <div class="row">
               <button class="btn btn-ya btn-sm" id="btnBatchGps" onclick="App.batchGeocodeAll()"><span data-ico="globe"></span> Найти GPS для всех</button>
               <label class="row" style="font-size:.86em;font-weight:600;color:#78350F">
-                <input type="checkbox" id="dbFilterNoGps" onchange="App.renderDb()"> Только без GPS (<span id="noGpsCnt">0</span>)
+                <input type="checkbox" id="dbFilterNoGps" onchange="App.renderDb()"> Без GPS / вне области (<span id="noGpsCnt">0</span>)
               </label>
             </div>
             <div id="batchGpsMsg" class="sub" style="color:#78350F;font-weight:600"></div>
@@ -371,24 +394,35 @@
         </div>
 
         <div class="card">
-          <div class="head"><div class="title">Карточка (сохраняется на все устройства)</div></div>
+          <div class="head"><div class="title">Карточка (сразу обновляется на ПК и телефоне)</div></div>
           <div style="display:flex;flex-direction:column;gap:9px">
-            <div class="field"><label>Тип точки</label>
-              <select id="fCat" class="select"><option>Врач</option><option>МЦ / Филиал</option><option>АЗС / Мойка</option><option>Офис / Прочее</option></select>
+            <div class="row">
+              <div class="field" style="flex:1"><label>Тип точки</label>
+                <select id="fCat" class="select"><option>Врач</option><option>МЦ / Филиал</option><option>АЗС / Мойка</option><option>Офис / Прочее</option></select>
+              </div>
+              <div class="field" style="flex:1"><label>Кратко (в маршруте)</label><input id="fShort" class="input" placeholder="Фамилия или Офис"></div>
             </div>
             <div class="field"><label>Ф.И.О. врача или название</label><input id="fName" class="input" placeholder="Например: Иванова Анна Петровна"></div>
-            <div class="field"><label>Кратко (как писать в маршруте)</label><input id="fShort" class="input" placeholder="Например: Иванова или Офис"></div>
             <div class="field"><label>Полный адрес</label><input id="fAddr" class="input" placeholder="Улица, дом, подъезд"></div>
-            <div class="field"><label>Примечание для водителя</label><input id="fRole" class="input" placeholder="Например: Авто нет, 3 подъезд"></div>
-            <div class="field"><label>Телефон (для быстрого звонка)</label><input id="fPhone" class="input" placeholder="89..."></div>
-            <div class="field"><label>Адрес для карт (без подъезда и скобок)</label><input id="fGeo" class="input" placeholder="Например: Иваново, ул. 8 Марта 33"></div>
             <div class="row">
-              <div class="field" style="flex:1"><label>Широта (или пара: 57.04, 40.83)</label><input id="fLat" class="input" placeholder="57.044947" oninput="Utils.splitPairCoord('fLat','fLon')"></div>
-              <div class="field" style="flex:1"><label>Долгота</label><input id="fLon" class="input" placeholder="40.835751"></div>
+              <div class="field" style="flex:1"><label>Примечание для водителя</label><input id="fRole" class="input" placeholder="Авто нет, 3 подъезд"></div>
+              <div class="field" style="flex:1"><label>Телефон</label><input id="fPhone" class="input" placeholder="89..."></div>
+            </div>
+            <div class="field"><label>Адрес для поиска (без подъезда и скобок)</label><input id="fGeo" class="input" placeholder="Иваново, ул. 8 Марта 33"></div>
+
+            <!-- Встроенная мини-карта для точного GPS в 1 клик -->
+            <div>
+              <div class="sub" style="margin-bottom:4px;font-weight:700;color:var(--navy)">Карта (нажмите мышкой прямо на нужный дом, чтобы поставить GPS):</div>
+              <div id="dbMap" class="map-box"></div>
+            </div>
+
+            <div class="row">
+              <div class="field" style="flex:1"><label>Широта (или пара: 57.04, 40.83)</label><input id="fLat" class="input" placeholder="57.044947" oninput="Utils.splitPairCoord('fLat','fLon');MiniMap.syncDbFromInputs()"></div>
+              <div class="field" style="flex:1"><label>Долгота</label><input id="fLon" class="input" placeholder="40.835751" oninput="MiniMap.syncDbFromInputs()"></div>
             </div>
             <div class="row">
-              <button class="btn btn-ya" style="flex:1" id="btnGeoDb" onclick="App.geoDb()"><span data-ico="pin"></span> Найти GPS автоматически</button>
-              <button class="btn btn-soft" onclick="App.openYandexSearch()"><span data-ico="nav"></span> Найти в Яндекс.Картах</button>
+              <button class="btn btn-ya" style="flex:1" id="btnGeoDb" onclick="App.geoDb()"><span data-ico="pin"></span> Найти GPS по адресу</button>
+              <button class="btn btn-soft" onclick="App.openYandexSearch()"><span data-ico="nav"></span> Яндекс.Карты</button>
             </div>
             <button class="btn btn-ok" id="btnSaveDb" onclick="App.saveDb()"><span data-ico="save"></span> Сохранить в общую базу</button>
             <button class="btn btn-del" id="btnDelDb" style="display:none" onclick="App.delDb()"><span data-ico="trash"></span> Удалить запись</button>
@@ -408,20 +442,27 @@
       </div>
     </section>
 
-    <!-- ==================== НАСТРОЙКИ ==================== -->
+    <!-- ==================== ДОМ И АВТО ==================== -->
     <section id="page-settings" class="page">
       <div class="card" style="max-width:740px;display:flex;flex-direction:column;gap:11px">
         <div class="title"><span data-ico="settings"></span> Дом водителя и данные автомобиля</div>
-        <div class="field"><label>Адрес дома (точка старта и финиша)</label><input id="pHome" class="input"></div>
-        <div class="row">
-          <div class="field" style="flex:1"><label>Широта (или пара координат)</label><input id="pLat" class="input" placeholder="57.0003" oninput="Utils.splitPairCoord('pLat','pLon')"></div>
-          <div class="field" style="flex:1"><label>Долгота</label><input id="pLon" class="input" placeholder="40.9739"></div>
-          <button class="btn btn-ya btn-sm" style="margin-top:18px" onclick="App.geoHome()"><span data-ico="pin"></span> Найти GPS дома</button>
+        <div class="banner">
+          <span data-ico="home"></span>
+          <span>Адрес дома <strong>не попадает</strong> в маршрутный лист и чек-лист — он используется скрыто для расчёта времени выезда и правильной первой/последней точки.</span>
         </div>
-        <label class="row" style="font-size:.95em"><input type="checkbox" id="pAuto"> Автоматически ставить Дом в начало нового дня</label>
+        <div class="field"><label>Адрес дома</label><input id="pHome" class="input"></div>
+        <div>
+          <div class="sub" style="margin-bottom:4px;font-weight:700;color:var(--navy)">Точка дома на карте (кликните по своему дому):</div>
+          <div id="homeMap" class="map-box"></div>
+        </div>
+        <div class="row">
+          <div class="field" style="flex:1"><label>Широта (или пара координат)</label><input id="pLat" class="input" placeholder="57.0003" oninput="Utils.splitPairCoord('pLat','pLon');MiniMap.syncHomeFromInputs()"></div>
+          <div class="field" style="flex:1"><label>Долгота</label><input id="pLon" class="input" placeholder="40.9739" oninput="MiniMap.syncHomeFromInputs()"></div>
+          <button class="btn btn-ya btn-sm" style="margin-top:18px" onclick="App.geoHome()"><span data-ico="pin"></span> Найти GPS</button>
+        </div>
         <div class="field"><label>Водитель (Ф.И.О.)</label><input id="pDriver" class="input"></div>
         <div class="row">
-          <div class="field" style="flex:1"><label>Марка автомобиля</label><input id="pCar" class="input" placeholder="Авто"></div>
+          <div class="field" style="flex:1"><label>Марка автомобиля</label><input id="pCar" class="input" placeholder="Changan CS55 Plus"></div>
           <div class="field" style="flex:1"><label>Госномер</label><input id="pPlate" class="input" placeholder="Госномер"></div>
         </div>
         <button class="btn btn-ok" id="btnSaveSettings" onclick="App.saveAllSettings()"><span data-ico="save"></span> Сохранить настройки</button>
@@ -432,19 +473,19 @@
     <section id="page-help" class="page">
       <div class="help-grid">
         <div class="card">
-          <div class="head"><div class="title"><span data-ico="map"></span> Как собрать маршрут на день (4 шага)</div></div>
-          <div class="help-step"><span class="help-badge">1</span><div><strong>Выберите врачей и филиалы.</strong> На компьютере список слева; на телефоне нажмите сверху <strong>«Добавить точки»</strong>. Кликните по нужной строке и выберите: <em>«Туда и Обратно»</em>, <em>«Только Туда»</em> или <em>«Только Обратно»</em>.</div></div>
-          <div class="help-step"><span class="help-badge">2</span><div><strong>Проверьте старт и финиш.</strong> Если дома нет в списке, нажмите <strong>«Старт»</strong> или <strong>«Финиш»</strong>. Кнопка <strong>«Всех в Обратно»</strong> быстро скопирует врачей на вечерний развоз. Кнопка <strong>«Прошлый день»</strong> повторит маршрут последней смены.</div></div>
-          <div class="help-step"><span class="help-badge">3</span><div><strong>Постройте порядок.</strong> Нажмите синюю кнопку <strong>«Построить маршрут»</strong>. Программа сама поставит сначала врачей по городу и пригороду, затем офис/МЦ, затем дальнюю область, а обратно — в обратном порядке до дома. Стрелками <strong>вверх/вниз</strong> можно подправить порядок вручную.</div></div>
-          <div class="help-step"><span class="help-badge">4</span><div><strong>Поезжайте по Картам.</strong> Жмите жёлтую кнопку <strong>«Яндекс.Карты»</strong> (на телефоне сразу откроется навигатор) или <strong>«На телефон»</strong> — отправит готовый маршрут в Telegram или WhatsApp. В дороге ставьте галочку <strong>«Готово»</strong> на пройденных точках.</div></div>
+          <div class="head"><div class="title"><span data-ico="map"></span> Как работать вечером (ноутбук) и утром (телефон)</div></div>
+          <div class="help-step"><span class="help-badge">1</span><div><strong>Вечером на ноутбуке соберите день.</strong> Выбирайте врачей, офис и филиалы из списка слева. Для каждой точки выберите «Туда и Обратно», «Только Туда» или «Только Обратно». «Дом» добавлять не нужно — программа знает его сама и в маршрутный лист не пишет.</div></div>
+          <div class="help-step"><span class="help-badge">2</span><div><strong>Если нужно успеть к точному времени:</strong> в колонке <strong>«К времени»</strong> напротив нужного врача или МЦ поставьте время (например, <code>08:30</code>). Выберите обстановку на дороге (<em>Свободно / Час пик / Снег</em>) и нажмите <strong>«Оптимизировать по времени»</strong>.</div></div>
+          <div class="help-step"><span class="help-badge">3</span><div><strong>Ручная правка без сброса:</strong> если вы сами переставили две точки стрелками вверх/вниз, нажмите кнопку <strong>«Пересчитать км»</strong> — программа обновит километраж и минуты именно для вашего порядка.</div></div>
+          <div class="help-step"><span class="help-badge">4</span><div><strong>Утром в машине откройте сайт на телефоне.</strong> Весь собранный вечером маршрут подтянется сам и откроется единым <strong>«Чек-листом»</strong>: крупные кнопки «Яндекс.Карты», «Позвонить» и «Готово» по каждой остановке.</div></div>
         </div>
 
         <div class="card">
-          <div class="head"><div class="title"><span data-ico="pin"></span> Координаты GPS и полезные мелочи</div></div>
-          <div class="help-step"><span class="help-badge">1</span><div><strong>Зачем нужны GPS-координаты?</strong> Чтобы навигатор и расчёт маршрута не путали улицы с соседними областями. Поиск теперь жёстко привязан <strong>только к Ивановской области</strong>.</div></div>
-          <div class="help-step"><span class="help-badge">2</span><div><strong>Как проставить GPS всей базе за один раз?</strong> Откройте <strong>«База»</strong> и нажмите жёлтую кнопку <strong>«Найти GPS для всех»</strong>. Программа пройдёт по всем адресам за 1–2 минуты и сохранит координаты в облако сразу для всех устройств.</div></div>
-          <div class="help-step"><span class="help-badge">3</span><div><strong>Если деревня не нашлась автоматически:</strong> поставьте галочку <em>«Только без GPS»</em>, выберите карточку, нажмите <strong>«Найти в Яндекс.Картах»</strong>, скопируйте координаты дома (например <code>57.044947, 40.835751</code>), вставьте в поле <strong>«Широта»</strong> (оба числа разнесутся сами) и нажмите <strong>«Сохранить»</strong>.</div></div>
-          <div class="help-step"><span class="help-badge">4</span><div><strong>Удобные фишки:</strong> кнопка <strong>«А+»</strong> сверху делает шрифт крупнее; зелёная трубка на строке маршрута сразу звонит врачу; кнопка <strong>«Отменить»</strong> вернёт случайно удалённую точку; значок компьютера/телефона сверху позволяет сменить вид вручную.</div></div>
+          <div class="head"><div class="title"><span data-ico="pin"></span> Точный GPS без ошибок по областям</div></div>
+          <div class="help-step"><span class="help-badge">1</span><div><strong>Поиск заблокирован внутри Ивановской области.</strong> Программа больше не подтягивает одноимённые улицы из Ярославской, Владимирской или Костромской областей. Старые ошибочные координаты в «Базе» сразу помечаются красным <em>«Вне области»</em>.</div></div>
+          <div class="help-step"><span class="help-badge">2</span><div><strong>Массовая простановка GPS:</strong> откройте <strong>«База»</strong> и нажмите жёлтую кнопку <strong>«Найти GPS для всех»</strong>. Через 1–2 минуты координаты сохранятся в облаке сразу для ноутбука и телефона.</div></div>
+          <div class="help-step"><span class="help-badge">3</span><div><strong>Мини-карта в карточке:</strong> если редкая деревня не нашлась автоматически, выберите её в списке, приблизьте встроенную карту прямо в карточке и просто <strong>кликните по нужному дому</strong> — точный GPS проставится сам, останется нажать «Сохранить».</div></div>
+          <div class="help-step"><span class="help-badge">4</span><div><strong>Отчётность и удобство:</strong> кнопка <strong>«Скачать маршрутный лист (.xlsx)»</strong> выгружает чистый единый список рабочих точек (без «Дома») + лист смены с пробегом и топливом. Кнопка <strong>«А+»</strong> сверху увеличивает шрифт.</div></div>
         </div>
       </div>
     </section>
@@ -476,9 +517,9 @@
   <div class="modal">
     <div class="head" style="padding:14px 16px"><div class="title"><span data-ico="share"></span> Отправить маршрут на телефон</div><button class="btn btn-soft btn-sm" onclick="App.closeLink()">Закрыть</button></div>
     <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px">
-      <div class="sub">Отправляет список остановок и готовую ссылку для Яндекс.Карт:</div>
+      <div class="sub">Маршрут и так синхронизируется автоматически, но при желании его можно переслать в мессенджер:</div>
       <div style="border:1px solid var(--border);border-radius:12px;padding:10px">
-        <div class="row" style="justify-content:space-between;margin-bottom:8px"><strong>Весь день (Туда и Обратно)</strong><span class="sub" id="lAll">0</span></div>
+        <div class="row" style="justify-content:space-between;margin-bottom:8px"><strong>Весь день (единый список)</strong><span class="sub" id="lAll">0</span></div>
         <div class="row">
           <button class="btn btn-tg btn-sm" onclick="App.shareMessenger('tg','all')">Telegram</button>
           <button class="btn btn-wa btn-sm" onclick="App.shareMessenger('wa','all')">WhatsApp</button>
@@ -508,7 +549,7 @@
   </div>
 </div>
 
-<!-- Модалка разового адреса -->
+<!-- Модалка разовой точки -->
 <div class="modal-bg" id="ptModal">
   <div class="modal">
     <div class="head" style="padding:14px 16px"><div class="title">Добавить разовый адрес</div><button class="btn btn-soft btn-sm" onclick="App.closePt()">Закрыть</button></div>
@@ -516,7 +557,7 @@
       <div class="field"><label>Тип</label><select id="pmCat" class="select"><option>Врач</option><option>МЦ / Филиал</option><option>Офис / Прочее</option><option>АЗС / Мойка</option></select></div>
       <div class="field"><label>Адрес</label><input id="pmAddr" class="input" placeholder="Например: Иваново, ул. Ленина, д. 10"></div>
       <div class="field"><label>Кого забрать / цель поездки</label><input id="pmGoal" class="input" placeholder="Например: Посылка или Фамилия"></div>
-      <div class="field"><label>Адрес для карт (если отличается)</label><input id="pmGeo" class="input" placeholder="Можно оставить пустым"></div>
+      <div class="field"><label>К времени (необязательно)</label><input id="pmDue" class="input" type="time"></div>
       <div class="field"><label>Куда добавить</label><select id="pmLeg" class="select"><option value="outbound">Только Туда</option><option value="both">Туда и Обратно</option><option value="return">Только Обратно</option></select></div>
       <button class="btn btn-cyan" onclick="App.savePt()">Добавить в маршрут</button>
     </div>
@@ -529,16 +570,16 @@
 'use strict';
 
 // =========================================================================
-// 1. КОНФИГУРАЦИЯ И SVG-ИКОНКИ (без эмодзи — 100% совместимо с Windows 7)
+// 1. КОНФИГУРАЦИЯ И SVG-ИКОНКИ (ноль эмодзи — идеально для Windows 7)
 // =========================================================================
 const CONFIG = {
-  APP_VER: '3.0',
+  APP_VER: '4.0',
   SB_URL: 'https://jppalkayedhgancibfkp.supabase.co',
   SB_KEY: 'sb_publishable_6DZCkd45tTtusOtRSbD1TQ_UhM4jj-1',
   IVANOVO_CENTER: { lat: 57.0003, lon: 40.9739 },
   IVANOVO_BOUNDS: { minLat: 56.30, maxLat: 57.78, minLon: 39.30, maxLon: 43.50 },
-  FAR_REGION_KM: 22,
-  OTHER_REGIONS_RE: /ярослав|костром|владимирск|нижегород|московск|тверск|вологод|рязанск|тульск|калужск|смоленск/i
+  OTHER_REGIONS_RE: /ярослав|костром|владимирск|нижегород|московск|тверск|вологод|рязанск|тульск|калужск|смоленск/i,
+  STOP_SERVICE_SEC: 180 // ~3 мин на посадку/высадку на точке
 };
 
 const SVG_ICONS = {
@@ -574,42 +615,16 @@ const SVG_ICONS = {
 };
 
 const SEED_POINTS = [
-  {id:'doc_1',name:'Адрианова Мария Александровна',short_goal:'Адрианова',category:'Врач',role:'',address:'',geo_address:'',phone:'89203582428',lat:null,lon:null},
-  {id:'doc_2',name:'Баранов Шамаиль Беньяминович',short_goal:'Баранов',category:'Врач',role:'',address:'',geo_address:'',phone:'89051093533',lat:null,lon:null},
-  {id:'doc_3',name:'Безирова Лаура Хасановна',short_goal:'Безирова',category:'Врач',role:'',address:'',geo_address:'',phone:'89298846007',lat:null,lon:null},
   {id:'doc_4',name:'Белова Варвара Евгеньевна',short_goal:'Белова',category:'Врач',role:'Авто нет',address:'ул. 1-я Полевая, д. 35а (обл. больн.)',geo_address:'Иваново, ул. 1-я Полевая 35а',phone:'89631515915',lat:null,lon:null},
   {id:'doc_5',name:'Белякович Алина Олеговна',short_goal:'Белякович',category:'Врач',role:'Авто нет',address:'Шереметевский пр-т, д. 117 (3 подъезд)',geo_address:'Иваново, Шереметевский проспект 117',phone:'89203401715',lat:null,lon:null},
-  {id:'doc_6',name:'Березина Анна Михайловна',short_goal:'Березина',category:'Врач',role:'',address:'',geo_address:'',phone:'89158300170',lat:null,lon:null},
-  {id:'doc_7',name:'Бирюков Евгений Андреевич',short_goal:'Бирюков',category:'Врач',role:'Авто нет',address:'Кохомское шоссе, д. 18',geo_address:'Иваново, Кохомское шоссе 18',phone:'89158488749',lat:null,lon:null},
-  {id:'doc_8',name:'Бойцова Алиса Витальевна',short_goal:'Бойцова',category:'Врач',role:'',address:'',geo_address:'',phone:'89051058916',lat:null,lon:null},
-  {id:'doc_9',name:'Болотова Анна Владимировна',short_goal:'Болотова',category:'Врач',role:'Авто есть',address:'ул. Маршала Василевского, д. 9',geo_address:'Иваново, ул. Маршала Василевского 9',phone:'89203551383',lat:null,lon:null},
-  {id:'doc_10',name:'Борисова Ирина Витальевна',short_goal:'Борисова',category:'Врач',role:'Авто нет',address:'ул. 1-я Газетная, д. 15',geo_address:'Иваново, ул. 1-я Газетная 15',phone:'89106950267',lat:null,lon:null},
-  {id:'doc_11',name:'Бочкова Елена Александровна',short_goal:'Бочкова',category:'Врач',role:'',address:'',geo_address:'',phone:'89109819901',lat:null,lon:null},
-  {id:'doc_12',name:'Брагина Дарья Владимировна',short_goal:'Брагина',category:'Врач',role:'Авто нет',address:'ул. Громобоя, д. 58, кв. 8 (Кислород-Громобоя)',geo_address:'Иваново, ул. Громобоя 58',phone:'89065108144',lat:null,lon:null},
-  {id:'doc_13',name:'Варенцов Евгений Анатольевич',short_goal:'Варенцов',category:'Врач',role:'Авто есть',address:'ул. Генерала Хлебникова, д. 10, под. 3',geo_address:'Иваново, ул. Генерала Хлебникова 10',phone:'89109818987',lat:null,lon:null},
-  {id:'doc_14',name:'Варников Никита Андреевич',short_goal:'Варников',category:'Врач',role:'',address:'',geo_address:'',phone:'',lat:null,lon:null},
-  {id:'doc_15',name:'Ветошкина Ксения Олеговна',short_goal:'Ветошкина',category:'Врач',role:'Авто есть',address:'ул. Ташкентская, д. 94а (Кислород-Громобоя)',geo_address:'Иваново, ул. Ташкентская 94а',phone:'89502459575',lat:null,lon:null},
-  {id:'doc_16',name:'Волкова Анна Владимировна',short_goal:'Волкова',category:'Врач',role:'маммолог • Авто нет',address:'ул. Дениса Давыдова, д. 14',geo_address:'Иваново, ул. Дениса Давыдова 14',phone:'89203463968',lat:null,lon:null},
-  {id:'doc_17',name:'Гасанова Диана Данияловна',short_goal:'Гасанова',category:'Врач',role:'Авто нет (2-й адрес: ул. Любимова, 1)',address:'ул. Куконковых, д. 78 / ул. Любимова, д. 1',geo_address:'Иваново, ул. Куконковых 78',phone:'',lat:null,lon:null},
-  {id:'doc_18',name:'Голубева Ксения Олеговна',short_goal:'Голубева',category:'Врач',role:'Авто есть',address:'П. О. 14, д. 309',geo_address:'Иваново, 14-е почтовое отделение, 309',phone:'89106826057',lat:null,lon:null},
-  {id:'doc_19',name:'Горелов Иван Александрович',short_goal:'Горелов',category:'Врач',role:'уролог • Авто нет',address:'ул. Саранская, д. 41',geo_address:'Иваново, ул. Саранская 41',phone:'89632151556',lat:null,lon:null},
-  {id:'doc_20',name:'Грязнова Алена Валерьевна',short_goal:'Грязнова',category:'Врач',role:'Авто нет',address:'г. Кохма, ул. Московская, д. 43 (ранее: 47)',geo_address:'Кохма, ул. Московская 43',phone:'89106919808',lat:null,lon:null},
-  {id:'doc_21',name:'Гусева Юлия Александровна',short_goal:'Гусева',category:'Врач',role:'Авто есть (только Тейково)',address:'ул. Володарского, д. 7 (школа №8)',geo_address:'Иваново, ул. Володарского 7',phone:'89621658017',lat:null,lon:null},
-  {id:'doc_22',name:'Джафарова Рухана Хаганиевна',short_goal:'Джафарова',category:'Врач',role:'Гинеколог • Авто нет',address:'ул. Сакко, д. 37б',geo_address:'Иваново, ул. Сакко 37б',phone:'89038888158',lat:null,lon:null},
-  {id:'doc_23',name:'Еремина Ангелина Вячеславовна',short_goal:'Еремина',category:'Врач',role:'Авто нет',address:'г. Тейково, ул. Гвардейская, д. 4',geo_address:'Тейково, ул. Гвардейская 4',phone:'89962009405',lat:null,lon:null},
-  {id:'doc_24',name:'Ершова Екатерина Владимировна',short_goal:'Ершова',category:'Врач',role:'Авто есть',address:'ул. 2-я Полевая, д. 36, к. 1',geo_address:'Иваново, ул. 2-я Полевая 36 к1',phone:'89206717018',lat:null,lon:null},
-  {id:'doc_25',name:'Женаева Анна Александровна',short_goal:'Женаева',category:'Врач',role:'Авто есть',address:'г. Кохма, ул. Ивановская, д. 54, кв. 35 (Трактир)',geo_address:'Кохма, ул. Ивановская 54',phone:'89158268777',lat:null,lon:null},
   {id:'loc_1',name:'Офис (Крутицкая 20а)',short_goal:'Офис — посылки',category:'Офис / Прочее',role:'Главный офис',address:'ул. Крутицкая, д. 20а',geo_address:'Иваново, ул. Крутицкая 20а',phone:'',lat:null,lon:null},
   {id:'loc_2',name:'МЦ Громобоя 13',short_goal:'МЦ — посылки',category:'МЦ / Филиал',role:'Медцентр Иваново',address:'ул. Громобоя, д. 13',geo_address:'Иваново, ул. Громобоя 13',phone:'',lat:null,lon:null},
   {id:'loc_3',name:'МЦ Велижская 25',short_goal:'МЦ — посылки',category:'МЦ / Филиал',role:'Медцентр Иваново',address:'ул. Велижская, д. 25',geo_address:'Иваново, ул. Велижская 25',phone:'',lat:null,lon:null},
-  {id:'loc_4',name:'МЦ Ленина 90',short_goal:'МЦ — посылки',category:'МЦ / Филиал',role:'Медцентр Иваново',address:'пр-т Ленина, д. 90',geo_address:'Иваново, проспект Ленина 90',phone:'',lat:null,lon:null},
-  {id:'azs_1',name:'АЗС Газпромнефть (Лежневская 100)',short_goal:'Заправка',category:'АЗС / Мойка',role:'24ч',address:'ул. Лежневская, д. 100',geo_address:'Иваново, ул. Лежневская 100',phone:'',lat:null,lon:null},
-  {id:'azs_2',name:'АЗС Газпромнефть (Куконковых 83а)',short_goal:'Заправка',category:'АЗС / Мойка',role:'24ч',address:'ул. Куконковых, д. 83а',geo_address:'Иваново, ул. Куконковых 83а',phone:'',lat:null,lon:null},
-  {id:'azs_3',name:'АЗС Газпромнефть (Кохомское ш. 2/1)',short_goal:'Заправка',category:'АЗС / Мойка',role:'выезд на Кохму/Шую',address:'Кохомское шоссе, д. 2/1',geo_address:'Иваново, Кохомское шоссе 2/1',phone:'',lat:null,lon:null}
+  {id:'loc_4',name:'МЦ Ленина 90',short_goal:'МЦ — посылки',category:'МЦ / Филиал',role:'Медцентр Иваново',address:'пр-т Ленина, д. 90',geo_address:'Иваново, проспект Ленина 90',phone:'',lat:null,lon:null}
 ];
 
 // =========================================================================
-// 2. УТИЛИТЫ (чистые функции без побочных эффектов)
+// 2. УТИЛИТЫ
 // =========================================================================
 const Utils = {
   $(id){ return document.getElementById(id); },
@@ -625,6 +640,16 @@ const Utils = {
   parseCoord(v, min, max){
     const n = Utils.parseNum(v);
     return (n !== null && n >= min && n <= max) ? n : null;
+  },
+  parseTimeMin(s){
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(s || '').trim());
+    if(!m) return null;
+    const h = +m[1], mn = +m[2];
+    return (h >= 0 && h < 24 && mn >= 0 && mn < 60) ? (h * 60 + mn) : null;
+  },
+  fmtMin(total){
+    const t = ((Math.round(total) % 1440) + 1440) % 1440;
+    return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
   },
   hasCoords(p){
     return !!(p && Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lon)) && !(Number(p.lat) === 0 && Number(p.lon) === 0));
@@ -647,9 +672,7 @@ const Utils = {
     const id = String(item.id || item.point_id || ('pt_' + Date.now() + '_' + idx));
     const name = String(item.name || '').trim();
     return {
-      id,
-      category: item.category || 'Врач',
-      name,
+      id, category: item.category || 'Врач', name,
       short_goal: String(item.short_goal || '').trim() || name.split(' ')[0] || 'Точка',
       address: String(item.address || '').trim(),
       role: String(item.role || '').trim(),
@@ -667,22 +690,16 @@ const Utils = {
       if(Number.isFinite(a) && Number.isFinite(b)){
         Utils.$(latId).value = a.toFixed(6);
         Utils.$(lonId).value = b.toFixed(6);
-        App.toast('Координаты автоматически разделены', 'ok');
+        App.toast('Координаты разделены', 'ok');
       }
     }
   },
   async copyText(text){
-    try{
-      if(navigator.clipboard && navigator.clipboard.writeText){
-        await navigator.clipboard.writeText(text);
-        return true;
-      }
-    }catch{}
+    try{ if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(text); return true; } }catch{}
     const ta = document.createElement('textarea');
     ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
     document.body.appendChild(ta); ta.select();
-    let ok = false;
-    try{ ok = document.execCommand('copy'); }catch{}
+    let ok = false; try{ ok = document.execCommand('copy'); }catch{}
     ta.remove();
     if(!ok) prompt('Скопируйте вручную:', text);
     return ok;
@@ -697,19 +714,13 @@ const Utils = {
 };
 
 // =========================================================================
-// 3. API SUPABASE (автообновление токена + безопасный парсинг пустых ответов)
+// 3. SUPABASE API
 // =========================================================================
 const Api = {
-  session: null,
-  user: null,
-  refreshPromise: null,
-
-  decodeJwt(token){
-    try{
-      let b = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      while(b.length % 4) b += '=';
-      return JSON.parse(atob(b));
-    }catch{ return {}; }
+  session: null, user: null, refreshPromise: null,
+  decodeJwt(t){
+    try{ let b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while(b.length % 4) b += '='; return JSON.parse(atob(b)); }
+    catch{ return {}; }
   },
   isExpiring(){
     if(!Api.session || !Api.session.access_token) return true;
@@ -728,12 +739,9 @@ const Api = {
   },
   async auth(path, body){
     const r = await Utils.fetchTimeout(`${CONFIG.SB_URL}/auth/v1/${path}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': CONFIG.SB_KEY },
-      body: JSON.stringify(body)
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': CONFIG.SB_KEY }, body: JSON.stringify(body)
     }, 12000);
-    const txt = await r.text();
-    let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch{}
+    const txt = await r.text(); let j = null; try{ j = txt ? JSON.parse(txt) : null; }catch{}
     if(!r.ok) throw new Error((j && (j.msg || j.error_description || j.message)) || txt || `HTTP ${r.status}`);
     return j || {};
   },
@@ -743,17 +751,13 @@ const Api = {
     Api.refreshPromise = (async () => {
       try{
         const r = await Utils.fetchTimeout(`${CONFIG.SB_URL}/auth/v1/token?grant_type=refresh_token`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'apikey': CONFIG.SB_KEY },
+          method: 'POST', headers: { 'Content-Type': 'application/json', 'apikey': CONFIG.SB_KEY },
           body: JSON.stringify({ refresh_token: Api.session.refresh_token })
         }, 10000);
         if(!r.ok) return false;
-        const txt = await r.text();
-        if(!txt) return false;
-        const data = JSON.parse(txt);
-        if(!data || !data.access_token) return false;
-        Api.saveSession(data);
-        return true;
+        const txt = await r.text(); if(!txt) return false;
+        const d = JSON.parse(txt); if(!d || !d.access_token) return false;
+        Api.saveSession(d); return true;
       }catch{ return false; }
       finally{ Api.refreshPromise = null; }
     })();
@@ -764,12 +768,7 @@ const Api = {
     if(retry && Api.isExpiring()) await Api.refresh();
     const r = await Utils.fetchTimeout(`${CONFIG.SB_URL}/rest/v1/${path}`, {
       ...opts,
-      headers: {
-        'Content-Type': 'application/json',
-        'apikey': CONFIG.SB_KEY,
-        'Authorization': `Bearer ${Api.session.access_token}`,
-        ...(opts.headers || {})
-      }
+      headers: { 'Content-Type': 'application/json', 'apikey': CONFIG.SB_KEY, 'Authorization': `Bearer ${Api.session.access_token}`, ...(opts.headers || {}) }
     }, 12000);
     if(r.status === 401 && retry){
       if(await Api.refresh()) return Api.rest(path, opts, false);
@@ -787,13 +786,12 @@ const Api = {
   async upsertSharedPoints(items){
     if(!items.length) return;
     const payload = items.map((p, i) => {
-      const norm = Utils.normalizePoint(p, i);
-      return { id: norm.id, data: norm, updated_at: new Date().toISOString() };
+      const n = Utils.normalizePoint(p, i);
+      return { id: n.id, data: n, updated_at: new Date().toISOString() };
     });
     for(let i = 0; i < payload.length; i += 100){
       await Api.rest('shared_points?on_conflict=id', {
-        method: 'POST',
-        headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
+        method: 'POST', headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify(payload.slice(i, i + 100))
       });
     }
@@ -801,7 +799,7 @@ const Api = {
 };
 
 // =========================================================================
-// 4. ГЕОКОДЕР И OSRM (строго Ивановская область)
+// 4. ГЕОКОДЕР + МАТРИЦА РЕАЛЬНЫХ ДОРОГ OSRM
 // =========================================================================
 const Geo = {
   lastNomTs: 0,
@@ -817,8 +815,7 @@ const Geo = {
       .replace(/\bс\.\s*(?=[а-яёА-ЯЁ])/gi, 'село ')
       .replace(/\bпос\.\s*/gi, 'посёлок ')
       .replace(/\bк\.\s*(\d+)/gi, 'к$1')
-      .replace(/^дом,\s*/i, '')
-      .replace(/\s+/g, ' ').trim();
+      .replace(/^дом,\s*/i, '').replace(/\s+/g, ' ').trim();
   },
   hasSettlement(s){
     return /иваново|кохм|шуя|тейков|приволж|песочнев|кинешм|фурман|вичуг|родник|ильинск|гаврилов|палех|юж[аеу]|комсомольск|лух|пучеж|заволж|пл[её]с|наволок|лежнев|савин|ландех|пестяк|деревн|село|пос[её]лок|снт|муниципальн/i.test(s);
@@ -855,12 +852,12 @@ const Geo = {
       const r = await Utils.fetchTimeout(url, {}, 8000);
       if(!r.ok) return null;
       const arr = await r.json();
-      for(const item of Array.isArray(arr) ? arr : []){
-        const lat = parseFloat(item.lat), lon = parseFloat(item.lon);
+      for(const it of Array.isArray(arr) ? arr : []){
+        const lat = parseFloat(it.lat), lon = parseFloat(it.lon);
         if(!Utils.isInIvanovo(lat, lon)) continue;
-        const st = String((item.address && item.address.state) || item.display_name || '');
+        const st = String((it.address && it.address.state) || it.display_name || '');
         if(CONFIG.OTHER_REGIONS_RE.test(st) || !/ивановск/i.test(st)) continue;
-        if(reqSpec && (item.addresstype === 'city' || item.addresstype === 'state' || item.addresstype === 'county')) continue;
+        if(reqSpec && (it.addresstype === 'city' || it.addresstype === 'state' || it.addresstype === 'county')) continue;
         return [lat, lon];
       }
     }catch{}
@@ -869,14 +866,11 @@ const Geo = {
   async geocode(q){
     const cleaned = Geo.cleanAddr(q);
     if(!cleaned || cleaned.length < 3) return null;
-    const spec = Geo.looksSpecific(cleaned);
-    const hasCity = Geo.hasSettlement(cleaned);
+    const spec = Geo.looksSpecific(cleaned), hasCity = Geo.hasSettlement(cleaned);
     const first = hasCity ? (/ивановск/i.test(cleaned) ? cleaned : 'Ивановская область, ' + cleaned) : 'Иваново, ' + cleaned;
     const cands = [first];
     const noHouse = cleaned.replace(/,?\s*\d+[а-яa-z/-]*$/i, '').trim();
-    if(noHouse && noHouse !== cleaned && noHouse.length > 4){
-      cands.push(hasCity ? 'Ивановская область, ' + noHouse : 'Иваново, ' + noHouse);
-    }
+    if(noHouse && noHouse !== cleaned && noHouse.length > 4) cands.push(hasCity ? 'Ивановская область, ' + noHouse : 'Иваново, ' + noHouse);
     for(let i = 0; i < cands.length; i++){
       const c1 = await Geo.photon(cands[i], i === 0 ? spec : false);
       if(c1) return c1;
@@ -885,132 +879,223 @@ const Geo = {
     }
     return null;
   },
+  // Матрица реального дорожного времени (сек) и расстояний (м) между всеми точками
+  async osrmTable(coordsList){
+    if(coordsList.length < 2) return null;
+    const str = coordsList.map(c => `${c.lon},${c.lat}`).join(';');
+    const r = await Utils.fetchTimeout(`https://router.project-osrm.org/table/v1/driving/${str}?annotations=duration,distance`, {}, 14000);
+    if(!r.ok) throw new Error('Сервер дорожных матриц OSRM недоступен');
+    const j = await r.json();
+    if(j.code !== 'Ok' || !j.durations) throw new Error('Не удалось построить матрицу дорог');
+    return { durations: j.durations, distances: j.distances };
+  },
   async osrmRoute(pts){
     const validIndices = [], coords = [];
     pts.forEach((p, idx) => {
       if(Utils.hasValidGps(p)){ validIndices.push(idx); coords.push(`${p.lon},${p.lat}`); }
     });
     if(coords.length < 2) return { route: null, validIndices };
-    const r = await Utils.fetchTimeout(`https://router.project-osrm.org/route/v1/driving/${coords.join(';')}?overview=false&steps=false`, {}, 12000);
-    if(!r.ok) throw new Error('Сервер маршрутов OSRM временно недоступен');
+    const r = await Utils.fetchTimeout(`https://router.project-osrm.org/route/v1/driving/${coords.join(';')}?overview=false&steps=false`, {}, 14000);
+    if(!r.ok) throw new Error('Сервер маршрутов OSRM недоступен');
     const j = await r.json();
     return { route: (j.routes && j.routes[0]) || null, validIndices };
   }
 };
 
 // =========================================================================
-// 5. АЛГОРИТМ ОПТИМИЗАЦИИ МАРШРУТА
+// 5. ОПТИМИЗАТОР ПО РЕАЛЬНОЙ МАТРИЦЕ ДОРОГ + ДЕДЛАЙНЫ «К ВРЕМЕНИ»
 // =========================================================================
-const Router = {
-  isHub(p){
-    if(p.category === 'МЦ / Филиал' || p.category === 'Офис / Прочее') return true;
-    const t = `${p.name||''} ${p.short_goal||''} ${p.address||''}`.toLowerCase();
-    return /(^|\s)(офис|мц|медцентр|филиал)(\s|$|-|—)|крутицк|громобоя\s*13|велижск\w*\s*25|ленина\s*90/.test(t);
-  },
-  isFar(p){
-    if(Utils.hasValidGps(p)) return Utils.haversineKm(CONFIG.IVANOVO_CENTER, p) > CONFIG.FAR_REGION_KM;
-    const t = `${p.name||''} ${p.address||''} ${p.geo_address||''}`.toLowerCase();
-    return /шуя|шуйск\w*\s*р|тейков|приволж|кинешм|фурман|вичуг|родник|ильинск|гаврилов|палех|юж[аеу]|комсомольск|лух|пучеж|заволжск/.test(t);
-  },
-  rankOut(p){
-    if(p.is_home) return 0;
-    const far = Router.isFar(p), hub = Router.isHub(p);
-    return far ? (hub ? 4 : 3) : (hub ? 2 : 1);
-  },
-  rankRet(p){
-    if(p.is_home) return 5;
-    const far = Router.isFar(p), hub = Router.isHub(p);
-    return far ? (hub ? 1 : 2) : (hub ? 3 : 4);
-  },
-  optGroup(items, startA, endA){
-    if(items.length <= 1) return [...items];
-    const ok = items.filter(Utils.hasValidGps), no = items.filter(p => !Utils.hasValidGps(p));
+const RoadOptimizer = {
+  // Возвращает оптимальный порядок для `stops` с учётом матрицы времени, startNode, endNode и due_time
+  optimizeLeg(stops, mat, idxMap, startNodeIdx, endNodeIdx, startClockMin, trafficFactor){
+    const ok = stops.filter(Utils.hasValidGps);
+    const no = stops.filter(p => !Utils.hasValidGps(p));
     if(ok.length <= 1) return [...ok, ...no];
 
-    const cost = seq => {
-      let c = 0;
-      if(startA && Utils.hasValidGps(startA)) c += Utils.haversineKm(startA, seq[0]);
-      for(let i = 0; i < seq.length - 1; i++) c += Utils.haversineKm(seq[i], seq[i + 1]);
-      if(endA && Utils.hasValidGps(endA)) c += Utils.haversineKm(seq[seq.length - 1], endA);
-      return c;
+    const n = ok.length;
+    const mIdx = ok.map(p => idxMap.get(p));
+    const dueSec = ok.map(p => {
+      const m = Utils.parseTimeMin(p.due_time);
+      return m !== null ? m * 60 : null;
+    });
+    const dur = (a, b) => {
+      if(a < 0 || b < 0) return 0;
+      const d = mat.durations[a] && mat.durations[a][b];
+      return (d != null && Number.isFinite(d)) ? d * trafficFactor : 7200;
     };
 
-    let best = [];
-    if(ok.length <= 7){
-      let bestC = Infinity;
-      const used = new Array(ok.length).fill(false), cur = [];
-      const dfs = () => {
-        if(cur.length === ok.length){
-          const c = cost(cur);
-          if(c < bestC){ bestC = c; best = cur.slice(); }
+    const startClockSec = (startClockMin != null ? startClockMin : 420) * 60;
+
+    // Оценка качества последовательности индексов [0..n-1]
+    const evaluate = seq => {
+      let drive = 0, cum = 0, pen = 0, lastDue = -1;
+      let prev = startNodeIdx;
+      for(let i = 0; i < seq.length; i++){
+        const k = seq[i];
+        const seg = prev >= 0 ? dur(prev, mIdx[k]) : 0;
+        drive += seg;
+        cum += seg + (i > 0 ? CONFIG.STOP_SERVICE_SEC : 0);
+        const d = dueSec[k];
+        if(d !== null){
+          if(lastDue >= 0 && d < lastDue) pen += 1e8 + (lastDue - d) * 1000;
+          lastDue = Math.max(lastDue, d);
+          const arr = startClockSec + cum;
+          if(arr > d) pen += 1e6 + (arr - d) * 500;
+        }
+        prev = mIdx[k];
+      }
+      if(endNodeIdx >= 0 && prev >= 0) drive += dur(prev, endNodeIdx);
+      return pen + drive;
+    };
+
+    let bestOrder = Array.from({ length: n }, (_, i) => i);
+    let bestScore = evaluate(bestOrder);
+
+    if(n <= 8){
+      // Точный перебор (до 8! = 40320 — гарантированно лучший маршрут по дорогам за ~10 мс)
+      const used = new Array(n).fill(false);
+      const cur = [];
+      const dfs = (curDrive, curCum, curPen, lastDue, prevMatIdx) => {
+        if(curPen + curDrive >= bestScore) return; // отсечение заведомо худших веток
+        if(cur.length === n){
+          const endAdd = (endNodeIdx >= 0 && prevMatIdx >= 0) ? dur(prevMatIdx, endNodeIdx) : 0;
+          const total = curPen + curDrive + endAdd;
+          if(total < bestScore){ bestScore = total; bestOrder = cur.slice(); }
           return;
         }
-        for(let i = 0; i < ok.length; i++){
+        for(let i = 0; i < n; i++){
           if(used[i]) continue;
-          used[i] = true; cur.push(ok[i]); dfs(); cur.pop(); used[i] = false;
+          const seg = prevMatIdx >= 0 ? dur(prevMatIdx, mIdx[i]) : 0;
+          const nextDrive = curDrive + seg;
+          const nextCum = curCum + seg + (cur.length > 0 ? CONFIG.STOP_SERVICE_SEC : 0);
+          let nextPen = curPen, nextLastDue = lastDue;
+          const d = dueSec[i];
+          if(d !== null){
+            if(lastDue >= 0 && d < lastDue) nextPen += 1e8 + (lastDue - d) * 1000;
+            nextLastDue = Math.max(lastDue, d);
+            const arr = startClockSec + nextCum;
+            if(arr > d) nextPen += 1e6 + (arr - d) * 500;
+          }
+          used[i] = true;
+          cur.push(i);
+          dfs(nextDrive, nextCum, nextPen, nextLastDue, mIdx[i]);
+          cur.pop();
+          used[i] = false;
         }
       };
-      dfs();
+      dfs(0, 0, 0, -1, startNodeIdx);
     }else{
-      const rem = [...ok];
-      let cur = (startA && Utils.hasValidGps(startA)) ? startA : rem.shift();
-      if(!startA || !Utils.hasValidGps(startA)) best.push(cur);
+      // Для 9..15 точек: жадный старт по срокам/близости + 2-opt и перестановки
+      const rem = Array.from({ length: n }, (_, i) => i);
+      const seq = [];
+      let prev = startNodeIdx;
       while(rem.length){
-        rem.sort((a, b) => Utils.haversineKm(cur, a) - Utils.haversineKm(cur, b));
-        cur = rem.shift(); best.push(cur);
+        rem.sort((a, b) => {
+          const da = dueSec[a] != null ? dueSec[a] : 1e9;
+          const db = dueSec[b] != null ? dueSec[b] : 1e9;
+          if(da !== db && (dueSec[a] != null || dueSec[b] != null)) return da - db;
+          return (prev >= 0 ? dur(prev, mIdx[a]) : 0) - (prev >= 0 ? dur(prev, mIdx[b]) : 0);
+        });
+        const pick = rem.shift();
+        seq.push(pick);
+        prev = mIdx[pick];
       }
+      bestOrder = seq;
+      bestScore = evaluate(bestOrder);
       let imp = true;
       while(imp){
-        imp = false; let base = cost(best);
-        for(let i = 0; i < best.length - 1; i++){
-          for(let j = i + 1; j < best.length; j++){
-            const cand = best.slice(0, i).concat(best.slice(i, j + 1).reverse(), best.slice(j + 1));
-            const cc = cost(cand);
-            if(cc + 0.01 < base){ best = cand; base = cc; imp = true; }
+        imp = false;
+        for(let i = 0; i < n; i++){
+          for(let j = i + 1; j < n; j++){
+            const c1 = bestOrder.slice(0, i).concat(bestOrder.slice(i, j + 1).reverse(), bestOrder.slice(j + 1));
+            const s1 = evaluate(c1);
+            if(s1 + 1 < bestScore){ bestOrder = c1; bestScore = s1; imp = true; }
           }
         }
       }
     }
-    return [...best, ...no];
-  },
-  optLeg(arr, fixFirst, startFrom, fixHomeEnd, isRet, mode, fixEndChecked){
-    if(arr.length <= 1) return [...arr];
-    let startPts = [], endPts = [], work = [...arr];
-    if(fixFirst && !isRet){
-      const hi = work.findIndex(x => x.is_home);
-      if(hi >= 0) startPts = work.splice(hi, 1);
-      else if(work.length) startPts = [work.shift()];
-    }
-    if(fixHomeEnd){
-      const hi = work.findIndex(x => x.is_home);
-      if(hi >= 0) endPts = work.splice(hi, 1);
-      else if(isRet && work.length > 1 && fixEndChecked) endPts = [work.pop()];
-    }
-    const startA = startPts.length ? startPts[startPts.length - 1] : startFrom;
-    const endA = endPts.length ? endPts[0] : null;
-    if(mode === 'tsp') return [...startPts, ...Router.optGroup(work, startA, endA), ...endPts];
-    if(mode === 'trp'){
-      const ref = Utils.hasValidGps(startA) ? startA : CONFIG.IVANOVO_CENTER;
-      return [...startPts, ...work.filter(Utils.hasValidGps).sort((a, b) => Utils.haversineKm(ref, a) - Utils.haversineKm(ref, b)), ...work.filter(p => !Utils.hasValidGps(p)), ...endPts];
-    }
-    const rankFn = isRet ? Router.rankRet : Router.rankOut;
-    const groups = new Map();
-    work.forEach(p => { const r = rankFn(p); if(!groups.has(r)) groups.set(r, []); groups.get(r).push(p); });
-    const ranks = [...groups.keys()].sort((a, b) => a - b);
-    let curA = startA; const mid = [];
-    for(let i = 0; i < ranks.length; i++){
-      const nextA = (i + 1 < ranks.length) ? (groups.get(ranks[i + 1]).find(Utils.hasValidGps) || endA) : endA;
-      const chunk = Router.optGroup(groups.get(ranks[i]), curA, nextA);
-      mid.push(...chunk);
-      const last = [...chunk].reverse().find(Utils.hasValidGps);
-      if(last) curA = last;
-    }
-    return [...startPts, ...mid, ...endPts];
+
+    return [...bestOrder.map(i => ok[i]), ...no];
   }
 };
 
 // =========================================================================
-// 6. ГЛАВНОЕ ПРИЛОЖЕНИЕ (состояние, интерфейс, события)
+// 6. ВСТРОЕННАЯ МИНИ-КАРТА LEAFLET (для выбора GPS в 1 клик)
+// =========================================================================
+const MiniMap = {
+  dbMap: null, dbMarker: null,
+  homeMap: null, homeMarker: null,
+
+  ensureDbMap(){
+    if(typeof L === 'undefined') return;
+    const el = Utils.$('dbMap'); if(!el) return;
+    if(!MiniMap.dbMap){
+      MiniMap.dbMap = L.map(el).setView([CONFIG.IVANOVO_CENTER.lat, CONFIG.IVANOVO_CENTER.lon], 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: 'OSM' }).addTo(MiniMap.dbMap);
+      MiniMap.dbMap.on('click', e => {
+        const lat = Number(e.latlng.lat.toFixed(6)), lon = Number(e.latlng.lng.toFixed(6));
+        if(!Utils.isInIvanovo(lat, lon)){
+          App.toast('Точка за пределами Ивановской области — выберите внутри области', 'err');
+          return;
+        }
+        Utils.$('fLat').value = lat; Utils.$('fLon').value = lon;
+        MiniMap.setDbPin(lat, lon, false);
+        App.toast('GPS выбран на карте — нажмите «Сохранить»', 'ok');
+      });
+    }
+    setTimeout(() => MiniMap.dbMap && MiniMap.dbMap.invalidateSize(), 120);
+  },
+  setDbPin(lat, lon, pan=true){
+    if(!MiniMap.dbMap) return;
+    if(lat != null && lon != null && Utils.isInIvanovo(lat, lon)){
+      if(!MiniMap.dbMarker) MiniMap.dbMarker = L.marker([lat, lon]).addTo(MiniMap.dbMap);
+      else MiniMap.dbMarker.setLatLng([lat, lon]);
+      if(pan) MiniMap.dbMap.setView([lat, lon], 15);
+    }else{
+      if(MiniMap.dbMarker){ MiniMap.dbMap.removeLayer(MiniMap.dbMarker); MiniMap.dbMarker = null; }
+      if(pan) MiniMap.dbMap.setView([CONFIG.IVANOVO_CENTER.lat, CONFIG.IVANOVO_CENTER.lon], 11);
+    }
+  },
+  syncDbFromInputs(){
+    const lat = Utils.parseCoord(Utils.$('fLat').value, -90, 90);
+    const lon = Utils.parseCoord(Utils.$('fLon').value, -180, 180);
+    MiniMap.setDbPin(lat, lon, true);
+  },
+
+  ensureHomeMap(){
+    if(typeof L === 'undefined') return;
+    const el = Utils.$('homeMap'); if(!el) return;
+    if(!MiniMap.homeMap){
+      const lat = Utils.parseCoord(App.ST.profile.home_lat, -90, 90) || CONFIG.IVANOVO_CENTER.lat;
+      const lon = Utils.parseCoord(App.ST.profile.home_lon, -180, 180) || CONFIG.IVANOVO_CENTER.lon;
+      MiniMap.homeMap = L.map(el).setView([lat, lon], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: 'OSM' }).addTo(MiniMap.homeMap);
+      MiniMap.homeMarker = L.marker([lat, lon]).addTo(MiniMap.homeMap);
+      MiniMap.homeMap.on('click', e => {
+        const la = Number(e.latlng.lat.toFixed(6)), lo = Number(e.latlng.lng.toFixed(6));
+        if(!Utils.isInIvanovo(la, lo)){ App.toast('Точка вне Ивановской области', 'err'); return; }
+        Utils.$('pLat').value = la; Utils.$('pLon').value = lo;
+        MiniMap.setHomePin(la, lo, false);
+        App.toast('Координаты дома выбраны — нажмите «Сохранить»', 'ok');
+      });
+    }
+    setTimeout(() => MiniMap.homeMap && MiniMap.homeMap.invalidateSize(), 120);
+  },
+  setHomePin(lat, lon, pan=true){
+    if(!MiniMap.homeMap || lat == null || lon == null) return;
+    if(!MiniMap.homeMarker) MiniMap.homeMarker = L.marker([lat, lon]).addTo(MiniMap.homeMap);
+    else MiniMap.homeMarker.setLatLng([lat, lon]);
+    if(pan) MiniMap.homeMap.setView([lat, lon], 15);
+  },
+  syncHomeFromInputs(){
+    const lat = Utils.parseCoord(Utils.$('pLat').value, -90, 90);
+    const lon = Utils.parseCoord(Utils.$('pLon').value, -180, 180);
+    if(lat != null && lon != null && Utils.isInIvanovo(lat, lon)) MiniMap.setHomePin(lat, lon, true);
+  }
+};
+
+// =========================================================================
+// 7. ГЛАВНОЕ ПРИЛОЖЕНИЕ
 // =========================================================================
 const App = {
   authMode: 'login',
@@ -1025,10 +1110,12 @@ const App = {
   undoStack: [],
   uiPref: localStorage.getItem('kislorod_ui_mode') || 'auto',
   activeDevice: 'pc',
-  phoneTab: 'route',
+  phoneTab: 'checklist', // 'checklist' | 'build' | 'picker'
+  routeView: 'split',    // 'split' | 'checklist'
+  trafficFactor: parseFloat(localStorage.getItem('kislorod_tf') || '1') || 1,
 
   ST: {
-    profile:{org:'ООО «Клиника «Луч»',driver_short:'Титовец М. Б.',car_model:'Changan CS55 Plus',car_plate:'B273CC37',home_address:'Дом, г. Иваново, ул. Шуйская, д. 21а',home_lat:57.0003,home_lon:40.9739,auto_home_start:true,opt_mode:'smart_local',fuel_norm:8.8},
+    profile:{org:'ООО «Клиника «Луч»',driver_short:'Титовец М. Б.',car_model:'Changan CS55 Plus',car_plate:'B273CC37',home_address:'г. Иваново, ул. Шуйская, д. 21а',home_lat:57.0003,home_lon:40.9739,fuel_norm:8.8},
     points:[], shifts:[], route:[],
     shift:{date:'',start_time:'07:00',end_time:'16:30',hours:'9.5',odo_start:'',odo_end:'',fuel_liters:'',fuel_price:'',fuel_cost:''}
   },
@@ -1040,7 +1127,7 @@ const App = {
     setTimeout(() => d.remove(), 3800);
   },
 
-  // --- Адаптация под Телефон / ПК и шрифт ---
+  // --- Телефон / Компьютер ---
   detectDevice(){
     if(App.uiPref === 'phone' || App.uiPref === 'pc') return App.uiPref;
     const narrow = window.innerWidth <= 820;
@@ -1057,8 +1144,8 @@ const App = {
     const lbl = App.uiPref === 'auto' ? (next === 'phone' ? 'Тел.' : 'ПК') : (App.uiPref === 'phone' ? 'Тел.*' : 'ПК*');
     const btn = Utils.$('btnModeToggle');
     if(btn) btn.innerHTML = Utils.ico(next === 'phone' ? 'mobile' : 'pc', 'ico-sm') + ' ' + lbl;
-    App.applyPhoneTabs();
-    if(changed && App.ST.route) App.renderRoute();
+    App.applyPhoneLayout();
+    if(changed) App.renderRoute();
   },
   cycleDeviceMode(){
     const order = ['auto', 'phone', 'pc'];
@@ -1071,27 +1158,50 @@ const App = {
   },
   setPhoneTab(tab){
     App.phoneTab = tab;
-    App.applyPhoneTabs();
+    if(tab === 'checklist') App.routeView = 'checklist';
+    if(tab === 'build') App.routeView = 'split';
+    App.applyPhoneLayout();
+    App.renderRoute();
   },
-  applyPhoneTabs(){
+  setRouteView(v){
+    App.routeView = v;
+    Utils.$('rvSplit').classList.toggle('active', v === 'split');
+    Utils.$('rvChecklist').classList.toggle('active', v === 'checklist');
+    App.renderRoute();
+  },
+  applyPhoneLayout(){
     const isPhone = App.activeDevice === 'phone';
     const colP = Utils.$('colPicker'), colR = Utils.$('colRoute');
+    const cOpt = Utils.$('cardOpt'), cSh = Utils.$('cardShift'), seg = Utils.$('routeViewSeg');
     if(!colP || !colR) return;
     if(!isPhone){
       colP.classList.remove('hide-phone');
       colR.classList.remove('hide-phone');
+      cOpt.classList.remove('hide-phone');
+      cSh.classList.remove('hide-phone');
+      seg.style.display = 'inline-flex';
       return;
     }
+    seg.style.display = 'none';
     colP.classList.toggle('hide-phone', App.phoneTab !== 'picker');
-    colR.classList.toggle('hide-phone', App.phoneTab !== 'route');
-    Utils.$('phoneSubRoute').classList.toggle('active', App.phoneTab === 'route');
-    Utils.$('phoneSubPicker').classList.toggle('active', App.phoneTab === 'picker');
+    colR.classList.toggle('hide-phone', App.phoneTab === 'picker');
+    cOpt.classList.toggle('hide-phone', App.phoneTab !== 'build');
+    cSh.classList.toggle('hide-phone', App.phoneTab !== 'build');
+    Utils.$('phTabChecklist').classList.toggle('active', App.phoneTab === 'checklist');
+    Utils.$('phTabBuild').classList.toggle('active', App.phoneTab === 'build');
+    Utils.$('phTabPicker').classList.toggle('active', App.phoneTab === 'picker');
   },
   toggleFontSize(){
     const big = !document.body.classList.contains('big-font');
     document.body.classList.toggle('big-font', big);
     localStorage.setItem('kislorod_big_font', big ? '1' : '0');
     Utils.$('btnFontToggle').textContent = big ? 'А-' : 'А+';
+  },
+  setTraffic(tf){
+    App.trafficFactor = tf;
+    localStorage.setItem('kislorod_tf', String(tf));
+    document.querySelectorAll('#trafficSeg button').forEach(b => b.classList.toggle('active', parseFloat(b.dataset.tf) === tf));
+    App.toast('Учтён режим дороги: ' + (tf === 1 ? 'Свободно' : tf === 1.35 ? 'Час пик (+35%)' : 'Снег / гололёд (+60%)'), 'ok');
   },
 
   // --- Кэш и Undo ---
@@ -1101,21 +1211,19 @@ const App = {
     try{
       localStorage.setItem(k, JSON.stringify({
         profile: App.ST.profile, points: App.ST.points, route: App.ST.route, shift: App.ST.shift,
-        fix_start: Utils.$('fixStart').checked, fix_end: Utils.$('fixEnd').checked
+        use_home: Utils.$('useHomeCalc').checked
       }));
     }catch{}
   },
   loadLocalCache(){
     const k = App.cacheKey(); if(!k) return false;
     try{
-      const raw = JSON.parse(localStorage.getItem(k) || 'null');
-      if(!raw) return false;
+      const raw = JSON.parse(localStorage.getItem(k) || 'null'); if(!raw) return false;
       if(raw.profile) App.ST.profile = { ...App.ST.profile, ...raw.profile };
       if(Array.isArray(raw.points) && raw.points.length) App.ST.points = raw.points;
-      if(Array.isArray(raw.route)) App.ST.route = raw.route;
+      if(Array.isArray(raw.route)) App.ST.route = raw.route.filter(x => !x.is_home);
       if(raw.shift) App.ST.shift = { ...App.ST.shift, ...raw.shift };
-      Utils.$('fixStart').checked = raw.fix_start !== false;
-      Utils.$('fixEnd').checked = raw.fix_end !== false;
+      if(Utils.$('useHomeCalc')) Utils.$('useHomeCalc').checked = raw.use_home !== false;
       return true;
     }catch{ return false; }
   },
@@ -1132,22 +1240,13 @@ const App = {
     App.toast('Последнее действие отменено', 'ok');
   },
 
-  // --- Статус синхронизации ---
   setSyncState(state, errMsg=''){
     const el = Utils.$('syncLbl'); if(!el) return;
     App.lastSyncErr = errMsg || '';
     el.classList.remove('err', 'wait');
-    if(state === 'ok'){
-      el.innerHTML = Utils.ico('cloud', 'ico-sm') + ' Онлайн';
-      el.title = 'Все данные сохранены в облаке';
-    }else if(state === 'wait'){
-      el.classList.add('wait');
-      el.innerHTML = Utils.ico('sync', 'ico-sm') + ' Сохранение...';
-    }else{
-      el.classList.add('err');
-      el.innerHTML = Utils.ico('warn', 'ico-sm') + ' Офлайн';
-      el.title = App.lastSyncErr || 'Нет связи с облаком';
-    }
+    if(state === 'ok'){ el.innerHTML = Utils.ico('cloud', 'ico-sm') + ' Онлайн'; el.title = 'Синхронизировано с облаком'; }
+    else if(state === 'wait'){ el.classList.add('wait'); el.innerHTML = Utils.ico('sync', 'ico-sm') + ' Сохранение...'; }
+    else{ el.classList.add('err'); el.innerHTML = Utils.ico('warn', 'ico-sm') + ' Офлайн'; el.title = App.lastSyncErr || 'Нет связи'; }
   },
   onSyncClick(){
     if(App.lastSyncErr) App.toast('Ошибка синхронизации: ' + App.lastSyncErr, 'err');
@@ -1164,9 +1263,7 @@ const App = {
     Utils.$('authErr').style.display = 'none';
   },
   async authSubmit(e){
-    e.preventDefault();
-    Utils.$('authErr').style.display = 'none';
-    Utils.$('aBtn').disabled = true;
+    e.preventDefault(); Utils.$('authErr').style.display = 'none'; Utils.$('aBtn').disabled = true;
     try{
       const email = Utils.$('aEmail').value.trim(), password = Utils.$('aPass').value;
       const res = App.authMode === 'login'
@@ -1180,35 +1277,31 @@ const App = {
           body: JSON.stringify({
             user_id: Api.user.id, org: 'ООО «Клиника «Луч»',
             driver_short: Utils.$('aDriver').value.trim() || 'Водитель',
-            home_address: Utils.$('aHome').value.trim() || 'Дом, г. Иваново, ул. Шуйская, д. 21а',
-            home_lat: 57.0003, home_lon: 40.9739, auto_home_start: true, opt_mode: 'smart_local', fuel_norm: 8.8
+            home_address: Utils.$('aHome').value.trim() || 'г. Иваново, ул. Шуйская, д. 21а',
+            home_lat: 57.0003, home_lon: 40.9739, fuel_norm: 8.8
           })
         });
       }
       await App.bootApp(false);
-    }catch(err){
-      Utils.$('authErr').textContent = err.message;
-      Utils.$('authErr').style.display = 'block';
-    }finally{ Utils.$('aBtn').disabled = false; }
+    }catch(err){ Utils.$('authErr').textContent = err.message; Utils.$('authErr').style.display = 'block'; }
+    finally{ Utils.$('aBtn').disabled = false; }
   },
-  signOut(){
-    localStorage.removeItem('kislorod_sb_sess');
-    location.reload();
-  },
+  signOut(){ localStorage.removeItem('kislorod_sb_sess'); location.reload(); },
 
-  // --- Загрузка данных ---
+  // --- Данные ---
+  getHiddenHome(){
+    const lat = Utils.parseCoord(App.ST.profile.home_lat, -90, 90);
+    const lon = Utils.parseCoord(App.ST.profile.home_lon, -180, 180);
+    if(lat !== null && lon !== null && Utils.isInIvanovo(lat, lon)){
+      return { is_home: true, name: 'Дом', address: App.ST.profile.home_address || 'Дом', lat, lon };
+    }
+    return null;
+  },
   syncRouteFromDb(){
+    // Гарантированно убираем старые строки "Дом" из маршрутного листа
+    App.ST.route = App.ST.route.filter(x => !x.is_home);
     const byId = new Map(App.ST.points.map(p => [p.id, p]));
     App.ST.route.forEach(r => {
-      if(r.is_home){
-        r.address = App.ST.profile.home_address || r.address;
-        r.geo_address = App.ST.profile.home_address || r.geo_address;
-        if(Utils.hasValidGps({ lat: App.ST.profile.home_lat, lon: App.ST.profile.home_lon })){
-          r.lat = Utils.parseCoord(App.ST.profile.home_lat, -90, 90);
-          r.lon = Utils.parseCoord(App.ST.profile.home_lon, -180, 180);
-        }
-        return;
-      }
       const db = byId.get(r.point_id);
       if(db){
         r.category = db.category || r.category || 'Врач';
@@ -1217,6 +1310,8 @@ const App = {
         if(db.geo_address) r.geo_address = db.geo_address;
         if(Utils.hasValidGps(db)){ r.lat = db.lat; r.lon = db.lon; }
         else if(!Utils.hasValidGps(r)){ r.lat = null; r.lon = null; }
+      }else if(!Utils.hasValidGps(r)){
+        r.lat = null; r.lon = null;
       }
     });
   },
@@ -1230,10 +1325,6 @@ const App = {
     try{
       const profs = await Api.rest(`profiles?user_id=eq.${encodeURIComponent(Api.user.id)}&limit=1`);
       if(profs && profs[0]) App.ST.profile = { ...App.ST.profile, ...profs[0] };
-      else await Api.rest('profiles?on_conflict=user_id', {
-        method: 'POST', headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
-        body: JSON.stringify({ user_id: Api.user.id, ...App.ST.profile })
-      });
     }catch(e){ errs.push('Профиль: ' + e.message); }
 
     try{
@@ -1241,40 +1332,34 @@ const App = {
       if(rows.length){
         App.ST.points = rows.map((r, i) => Utils.normalizePoint({ ...(r.data || {}), id: r.id }, i));
         App.ST.points.sort((a, b) => a.name.localeCompare(b.name, 'ru'));
-      }else{
-        let fb = [];
-        try{
-          const up = await Api.rest(`user_points?user_id=eq.${encodeURIComponent(Api.user.id)}&limit=1`);
-          if(up && up[0] && Array.isArray(up[0].points_json) && up[0].points_json.length) fb = up[0].points_json.map(Utils.normalizePoint);
-        }catch{}
-        if(!fb.length && !App.ST.points.length) fb = SEED_POINTS.map(Utils.normalizePoint);
-        if(fb.length){ App.ST.points = fb; try{ await Api.upsertSharedPoints(fb); }catch(e){ errs.push(e.message); } }
+      }else if(!App.ST.points.length){
+        App.ST.points = SEED_POINTS.map(Utils.normalizePoint);
       }
     }catch(e){
       errs.push('База: ' + e.message);
       if(!App.ST.points.length) App.ST.points = SEED_POINTS.map(Utils.normalizePoint);
     }
 
-    try{
-      App.ST.shifts = await Api.rest(`user_shifts?user_id=eq.${encodeURIComponent(Api.user.id)}&order=shift_date.desc&limit=50`) || [];
-    }catch(e){ errs.push('Архив: ' + e.message); }
+    try{ App.ST.shifts = await Api.rest(`user_shifts?user_id=eq.${encodeURIComponent(Api.user.id)}&order=shift_date.desc&limit=50`) || []; }
+    catch(e){ errs.push('Архив: ' + e.message); }
 
     try{
       const dr = await Api.rest(`user_draft?user_id=eq.${encodeURIComponent(Api.user.id)}&limit=1`);
       if(dr && dr[0]){
-        if(Array.isArray(dr[0].route)) App.ST.route = dr[0].route;
+        if(Array.isArray(dr[0].route)) App.ST.route = dr[0].route.filter(x => !x.is_home);
         if(dr[0].shift) App.ST.shift = { ...App.ST.shift, ...dr[0].shift };
-        Utils.$('fixStart').checked = dr[0].fix_start !== false;
-        Utils.$('fixEnd').checked = dr[0].fix_end !== false;
       }
     }catch(e){ errs.push('Черновик: ' + e.message); }
 
     if(!App.ST.shift.date) App.ST.shift.date = Utils.todayStr();
-    if(!App.ST.route.length && App.ST.profile.auto_home_start) App.ST.route = [App.homeItem('outbound')];
-
     App.syncRouteFromDb();
     App.saveLocalCache();
     App.syncUI(); App.renderPicker(); App.renderRoute(); App.renderDb(); App.renderArchive();
+
+    // На телефоне: если маршрут уже собран, сразу показываем единый чек-лист "В дороге"
+    if(App.activeDevice === 'phone'){
+      App.setPhoneTab(App.ST.route.length ? 'checklist' : 'picker');
+    }
 
     if(errs.length){ App.setSyncState('err', errs[0]); if(isManual) App.toast('Ошибка: ' + errs[0], 'err'); }
     else{ App.setSyncState('ok'); if(isManual) App.toast(`Обновлено (в базе ${App.ST.points.length})`, 'ok'); }
@@ -1284,12 +1369,10 @@ const App = {
   syncUI(){
     const pr = App.ST.profile, sh = App.ST.shift;
     Utils.$('whoSub').textContent = `${pr.driver_short || (Api.user && Api.user.email) || 'Водитель'} • Иваново`;
-    Utils.$('homeTxt').innerHTML = Utils.ico('home', 'ico-sm') + ' Дом: ' + Utils.esc(pr.home_address || 'не указан');
-    Utils.$('optMode').value = pr.opt_mode || 'smart_local';
+    Utils.$('homeTxt').innerHTML = Utils.ico('home', 'ico-sm') + ' Дом (скрыт): ' + Utils.esc(pr.home_address || 'не указан');
     Utils.$('pHome').value = pr.home_address || '';
     Utils.$('pLat').value = pr.home_lat != null ? pr.home_lat : '';
     Utils.$('pLon').value = pr.home_lon != null ? pr.home_lon : '';
-    Utils.$('pAuto').checked = !!pr.auto_home_start;
     Utils.$('pDriver').value = pr.driver_short || '';
     Utils.$('pCar').value = pr.car_model || '';
     Utils.$('pPlate').value = pr.car_plate || '';
@@ -1306,15 +1389,14 @@ const App = {
     Utils.$('fCost').value = sh.fuel_cost || '';
     App.calcKm();
 
-    const hasLastRoute = App.ST.shifts.some(s => Array.isArray(s.route_json) && s.route_json.length > 1);
-    Utils.$('btnRepeatLast').style.display = hasLastRoute ? 'inline-flex' : 'none';
+    Utils.$('btnRepeatLast').style.display = App.ST.shifts.some(s => Array.isArray(s.route_json) && s.route_json.length > 0) ? 'inline-flex' : 'none';
     const lastOdo = App.ST.shifts.find(s => s.odo_end != null);
     Utils.$('btnCarryOdo').style.display = (lastOdo && !Utils.$('odo1').value) ? 'inline-flex' : 'none';
   },
 
   async saveProfile(patch){
     App.ST.profile = { ...App.ST.profile, ...patch };
-    App.syncRouteFromDb(); App.saveLocalCache(); App.syncUI();
+    App.saveLocalCache(); App.syncUI();
     try{
       await Api.rest(`profiles?user_id=eq.${encodeURIComponent(Api.user.id)}`, {
         method: 'PATCH', headers: { 'Prefer': 'return=minimal' }, body: JSON.stringify(patch)
@@ -1329,20 +1411,21 @@ const App = {
         home_address: Utils.$('pHome').value.trim(),
         home_lat: Utils.parseCoord(Utils.$('pLat').value, -90, 90),
         home_lon: Utils.parseCoord(Utils.$('pLon').value, -180, 180),
-        auto_home_start: Utils.$('pAuto').checked,
         driver_short: Utils.$('pDriver').value.trim(),
         car_model: Utils.$('pCar').value.trim(),
         car_plate: Utils.$('pPlate').value.trim()
       });
-      App.renderRoute(); App.saveDraft();
     }finally{ Utils.$('btnSaveSettings').disabled = false; }
   },
   async geoHome(){
     const q = Utils.$('pHome').value.trim();
     if(!q){ App.toast('Введите адрес дома', 'err'); return; }
     const c = await Geo.geocode(q);
-    if(c){ Utils.$('pLat').value = c[0].toFixed(6); Utils.$('pLon').value = c[1].toFixed(6); App.toast('GPS дома найден', 'ok'); }
-    else App.toast('Не найдено — скопируйте координаты с Яндекс.Карт', 'err');
+    if(c){
+      Utils.$('pLat').value = c[0].toFixed(6); Utils.$('pLon').value = c[1].toFixed(6);
+      MiniMap.setHomePin(c[0], c[1], true);
+      App.toast('GPS дома найден', 'ok');
+    }else App.toast('Не найдено — кликните по дому прямо на карте выше', 'err');
   },
 
   saveDraft(){
@@ -1365,8 +1448,7 @@ const App = {
         method: 'POST', headers: { 'Prefer': 'resolution=merge-duplicates,return=minimal' },
         body: JSON.stringify({
           user_id: Api.user.id, route: App.ST.route, shift: App.ST.shift,
-          fix_start: Utils.$('fixStart').checked, fix_end: Utils.$('fixEnd').checked,
-          updated_at: new Date().toISOString()
+          fix_start: true, fix_end: true, updated_at: new Date().toISOString()
         })
       });
       App.setSyncState('ok');
@@ -1377,10 +1459,12 @@ const App = {
     document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
     Utils.$('page-' + p).classList.add('active');
     document.querySelectorAll('#topNav button, #botNav button').forEach(b => b.classList.toggle('active', b.dataset.p === p));
+    if(p === 'db') MiniMap.ensureDbMap();
+    if(p === 'settings') MiniMap.ensureHomeMap();
     window.scrollTo(0, 0);
   },
 
-  // --- Левый список выбора точек ---
+  // --- Список выбора точек ---
   setCat(c){ App.cat = c; App.renderPicker(); },
   quickQ(q){ Utils.$('qInput').value = q; App.renderPicker(); App.searchOnline(); },
   renderPicker(){
@@ -1433,32 +1517,7 @@ const App = {
   },
   closeDir(){ Utils.$('dirModal').classList.remove('open'); },
 
-  // --- Маршрут ---
-  homeItem(leg){
-    return {
-      uid: 'home_' + leg + '_' + Date.now(), point_id: 'home', category: 'Дом', name: 'Дом',
-      short_goal: leg === 'return' ? 'Финиш' : 'Старт',
-      address: App.ST.profile.home_address || 'Дом', geo_address: App.ST.profile.home_address || 'Дом',
-      role: '', phone: '', done: false,
-      lat: Utils.parseCoord(App.ST.profile.home_lat, -90, 90),
-      lon: Utils.parseCoord(App.ST.profile.home_lon, -180, 180),
-      leg_type: leg, is_home: true, leg_info: '—'
-    };
-  },
-  putHomeStart(){
-    App.pushUndo();
-    App.ST.route = App.ST.route.filter(x => !(x.is_home && x.leg_type === 'outbound'));
-    App.ST.route.unshift(App.homeItem('outbound'));
-    App.ST.route.forEach(x => x.leg_info = '—');
-    App.renderRoute(); App.saveDraft(); App.toast('Дом поставлен на старт', 'ok');
-  },
-  putHomeEnd(){
-    App.pushUndo();
-    App.ST.route = App.ST.route.filter(x => !(x.is_home && x.leg_type === 'return'));
-    App.ST.route.push(App.homeItem('return'));
-    App.ST.route.forEach(x => x.leg_info = '—');
-    App.renderRoute(); App.saveDraft(); App.toast('Дом поставлен на финиш', 'ok');
-  },
+  // --- Операции с маршрутом ---
   addDir(dir){
     if(!App.pend) return;
     App.pushUndo();
@@ -1469,9 +1528,9 @@ const App = {
         uid: Date.now() + '_' + leg + '_' + Math.random().toString(36).slice(2, 6),
         point_id: p.id, category: p.category || 'Врач', name: p.name, short_goal: p.short_goal || p.name,
         address: p.address || p.name, geo_address: p.geo_address || p.address || p.name,
-        role: p.role || '', phone: p.phone || '', done: false,
+        role: p.role || '', phone: p.phone || '', due_time: p.due_time || '', done: false,
         lat: Utils.parseCoord(p.lat, -90, 90), lon: Utils.parseCoord(p.lon, -180, 180),
-        leg_type: leg, is_home: false, leg_info: '—'
+        leg_type: leg, leg_info: '—', eta_note: ''
       });
     };
     if(dir === 'both'){ pushLeg('outbound'); pushLeg('return'); } else pushLeg(dir);
@@ -1480,25 +1539,23 @@ const App = {
   },
   copyDocsReturn(){
     App.pushUndo();
-    const outStops = App.ST.route.filter(x => x.leg_type === 'outbound' && !x.is_home && x.category !== 'АЗС / Мойка');
+    const outStops = App.ST.route.filter(x => x.leg_type === 'outbound' && x.category !== 'АЗС / Мойка');
     const existing = new Set(App.ST.route.filter(x => x.leg_type === 'return').map(x => x.point_id));
     let added = 0;
     [...outStops].reverse().forEach(d => {
       if(!existing.has(d.point_id) && App.ST.route.length < 15){
-        App.ST.route.push({ ...d, uid: 'ret_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), leg_type: 'return', done: false, leg_info: '—' });
+        App.ST.route.push({ ...d, uid: 'ret_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), leg_type: 'return', due_time: '', done: false, leg_info: '—', eta_note: '' });
         added++;
       }
     });
-    const hi = App.ST.route.findIndex(x => x.leg_type === 'return' && x.is_home);
-    if(hi >= 0) App.ST.route.push(App.ST.route.splice(hi, 1)[0]);
     App.renderRoute(); App.saveDraft();
     App.toast(added ? `Добавлено в «Обратно»: ${added}` : 'Все точки уже есть в «Обратно»', 'ok');
   },
   repeatLastShift(){
-    const last = App.ST.shifts.find(s => Array.isArray(s.route_json) && s.route_json.length > 1);
+    const last = App.ST.shifts.find(s => Array.isArray(s.route_json) && s.route_json.length > 0);
     if(!last) return;
     App.pushUndo();
-    App.ST.route = last.route_json.map((x, i) => ({ ...x, uid: 'rep_' + Date.now() + '_' + i, done: false, leg_info: '—' }));
+    App.ST.route = last.route_json.filter(x => !x.is_home).map((x, i) => ({ ...x, uid: 'rep_' + Date.now() + '_' + i, done: false, leg_info: '—', eta_note: '' }));
     App.syncRouteFromDb(); App.renderRoute(); App.saveDraft();
     App.toast(`Загружен маршрут от ${last.shift_date}`, 'ok');
   },
@@ -1511,15 +1568,20 @@ const App = {
     App.pushUndo();
     const swap = list[next];
     [App.ST.route[idx], App.ST.route[swap]] = [App.ST.route[swap], App.ST.route[idx]];
-    App.ST.route.forEach(x => x.leg_info = '—');
+    App.ST.route.forEach(x => { x.leg_info = '—'; x.eta_note = ''; });
     App.renderRoute(); App.saveDraft();
   },
   swapLeg(uid){
     const r = App.ST.route.find(x => x.uid === uid); if(!r) return;
     App.pushUndo();
     r.leg_type = r.leg_type === 'outbound' ? 'return' : 'outbound';
-    r.leg_info = '—';
+    r.leg_info = '—'; r.eta_note = '';
     App.renderRoute(); App.saveDraft();
+  },
+  setDueTime(uid, val){
+    const r = App.ST.route.find(x => x.uid === uid); if(!r) return;
+    r.due_time = val || '';
+    App.saveDraft();
   },
   toggleDone(uid){
     const r = App.ST.route.find(x => x.uid === uid); if(!r) return;
@@ -1536,7 +1598,7 @@ const App = {
     if(App.ST.route.length > 1 && !confirm('Очистить весь маршрут дня?')) return;
     App.pushUndo();
     App.ST.route = [];
-    Utils.$('optMsg').textContent = ''; Utils.$('depOut').style.display = 'none';
+    Utils.$('optMsg').textContent = ''; Utils.$('homeFooterMsg').textContent = ''; Utils.$('depOut').style.display = 'none';
     App.renderRoute(); App.saveDraft();
   },
   openSingleNav(uid){
@@ -1548,220 +1610,370 @@ const App = {
     }
   },
 
-  renderRoute(){
-    const total = App.ST.route.length;
-    Utils.$('rCnt').textContent = total;
-    Utils.$('phCnt').textContent = total;
-    const doneCnt = App.ST.route.filter(x => x.done).length;
-    Utils.$('doneBadge').textContent = doneCnt ? `• Выполнено: ${doneCnt}/${total}` : '';
-
+  getOrderedRoute(){
     const out = App.ST.route.filter(x => x.leg_type === 'outbound');
     const ret = App.ST.route.filter(x => x.leg_type !== 'outbound');
+    return { out, ret, all: [...out, ...ret] };
+  },
 
-    const badge = (r, i, rows, isRet) => {
+  renderRoute(){
+    const { out, ret, all } = App.getOrderedRoute();
+    const total = all.length;
+    Utils.$('rCnt').textContent = total;
+    Utils.$('phCnt1').textContent = total;
+    const doneCnt = all.filter(x => x.done).length;
+    Utils.$('doneBadge').textContent = doneCnt ? `• Выполнено: ${doneCnt}/${total}` : '';
+
+    const badge = r => {
       if(r.leg_info === 'Нет GPS') return '<span class="eta-warn">Нет GPS</span>';
-      if(r.is_home && !isRet && i === 0) return '<span class="eta">Старт</span>';
-      if(r.is_home && isRet && i === rows.length - 1) return `<span class="eta">${Utils.esc(r.leg_info && r.leg_info !== '—' ? r.leg_info : 'Финиш')}</span>`;
-      return `<span class="sub" style="font-weight:700;color:var(--navy)">${Utils.esc(r.leg_info || '—')}</span>`;
+      let html = `<span class="sub" style="font-weight:700;color:var(--navy)">${Utils.esc(r.leg_info || '—')}</span>`;
+      if(r.eta_note) html += ` <span class="${r.eta_warn ? 'eta-warn' : 'eta-ok'}">${Utils.esc(r.eta_note)}</span>`;
+      return html;
     };
 
-    const isPhone = App.activeDevice === 'phone';
-    const renderLeg = (rows, cls, title, isRet) => {
-      const head = `<div class="leg-h ${cls}"><span>${title}</span><span>${rows.length}</span></div>`;
-      if(!rows.length) return head + '<div class="tbl-wrap"><div style="padding:12px" class="sub">Пока пусто — выберите точки из списка</div></div>';
+    const showChecklist = App.routeView === 'checklist' || (App.activeDevice === 'phone' && App.phoneTab === 'checklist');
 
-      if(isPhone){
-        return head + '<div class="stop-cards">' + rows.map((r, i) => {
+    if(showChecklist){
+      const head = `<div class="leg-h leg-all"><span>ЧЕК-ЛИСТ ДНЯ (единый список без «Дома»)</span><span>${doneCnt}/${total}</span></div>`;
+      if(!all.length){
+        Utils.$('legsWrap').innerHTML = head + '<div class="tbl-wrap"><div style="padding:14px" class="sub">Маршрут пока пуст — добавьте рабочие точки</div></div>';
+      }else{
+        Utils.$('legsWrap').innerHTML = head + '<div class="stop-cards">' + all.map((r, i) => {
           const tel = Utils.cleanPhone(r.phone);
+          const isRet = r.leg_type !== 'outbound';
           return `<div class="stop-card ${r.done ? 'done' : ''}">
             <div class="stop-top">
               <span class="stop-num ${isRet ? 'ret' : ''}">${i + 1}</span>
               <div style="flex:1">
+                <div class="row" style="gap:6px;margin-bottom:2px">
+                  <span class="${isRet ? 'tag-ret' : 'tag-out'}">${isRet ? 'Обратно' : 'Туда'}</span>
+                  ${r.due_time ? `<span class="eta">к ${Utils.esc(r.due_time)}</span>` : ''}
+                  ${badge(r)}
+                </div>
                 <div class="stop-addr" style="font-weight:800">${Utils.esc(r.address || r.name)}</div>
-                <div class="sub">${Utils.esc(r.short_goal || '')} • ${badge(r, i, rows, isRet)}</div>
+                <div class="sub">${Utils.esc(r.short_goal || '')}</div>
                 ${r.role ? `<span class="note-pill">${Utils.esc(r.role)}</span>` : ''}
               </div>
             </div>
             <div class="stop-actions">
-              <button class="btn ${r.done ? 'btn-ok' : 'btn-soft'} btn-sm" data-act="done" data-uid="${Utils.esc(r.uid)}">${Utils.ico('check', 'ico-sm')} ${r.done ? 'Готово' : 'Отметить'}</button>
+              <button class="btn ${r.done ? 'btn-ok' : 'btn-soft'} btn-sm" data-act="done" data-uid="${Utils.esc(r.uid)}">${Utils.ico('check', 'ico-sm')} ${r.done ? 'Выполнено' : 'Отметить'}</button>
               ${tel ? `<a class="btn btn-ok btn-sm" href="tel:${Utils.esc(tel)}">${Utils.ico('phone', 'ico-sm')} Позвонить</a>` : ''}
               <button class="btn btn-ya btn-sm" data-act="navOne" data-uid="${Utils.esc(r.uid)}">${Utils.ico('nav', 'ico-sm')} Сюда</button>
-              <button class="btn btn-soft btn-ico" data-act="up" data-uid="${Utils.esc(r.uid)}" ${i === 0 ? 'disabled' : ''}>${Utils.ico('up', 'ico-sm')}</button>
-              <button class="btn btn-soft btn-ico" data-act="down" data-uid="${Utils.esc(r.uid)}" ${i === rows.length - 1 ? 'disabled' : ''}>${Utils.ico('down', 'ico-sm')}</button>
-              <button class="btn btn-soft btn-ico" data-act="swap" data-uid="${Utils.esc(r.uid)}" title="Туда/Обратно">${Utils.ico('swap', 'ico-sm')}</button>
-              <button class="btn btn-del btn-ico" data-act="del" data-uid="${Utils.esc(r.uid)}">${Utils.ico('trash', 'ico-sm')}</button>
             </div>
           </div>`;
         }).join('') + '</div>';
       }
+    }else{
+      const isPhone = App.activeDevice === 'phone';
+      const renderLeg = (rows, cls, title, isRet) => {
+        const head = `<div class="leg-h ${cls}"><span>${title}</span><span>${rows.length}</span></div>`;
+        if(!rows.length) return head + '<div class="tbl-wrap"><div style="padding:12px" class="sub">Пусто</div></div>';
 
-      return head + `<div class="tbl-wrap"><table><thead><tr><th style="width:36px">№</th><th>Адрес и заметка</th><th>Цель</th><th>Плечо</th><th style="width:210px">Действия</th></tr></thead><tbody>` +
-        rows.map((r, i) => {
-          const tel = Utils.cleanPhone(r.phone);
-          return `<tr class="${r.done ? 'done-row' : ''}">
-            <td><strong>${i + 1}</strong></td>
-            <td>
-              <strong>${Utils.esc(r.address || r.name)}</strong>
-              ${r.role ? `<div><span class="note-pill">${Utils.esc(r.role)}</span></div>` : ''}
-            </td>
-            <td>${Utils.esc(r.short_goal || '')}</td>
-            <td>${badge(r, i, rows, isRet)}</td>
-            <td style="white-space:nowrap">
-              <button class="btn ${r.done ? 'btn-ok' : 'btn-soft'} btn-ico" data-act="done" data-uid="${Utils.esc(r.uid)}" title="Отметить выполненной">${Utils.ico('check', 'ico-sm')}</button>
-              ${tel ? `<a class="btn btn-ok btn-ico" href="tel:${Utils.esc(tel)}" title="Позвонить: ${Utils.esc(r.phone)}">${Utils.ico('phone', 'ico-sm')}</a>` : ''}
-              <button class="btn btn-ya btn-ico" data-act="navOne" data-uid="${Utils.esc(r.uid)}" title="Открыть точку в Яндекс.Картах">${Utils.ico('nav', 'ico-sm')}</button>
-              <button class="btn btn-soft btn-ico" data-act="up" data-uid="${Utils.esc(r.uid)}" ${i === 0 ? 'disabled' : ''} title="Выше">${Utils.ico('up', 'ico-sm')}</button>
-              <button class="btn btn-soft btn-ico" data-act="down" data-uid="${Utils.esc(r.uid)}" ${i === rows.length - 1 ? 'disabled' : ''} title="Ниже">${Utils.ico('down', 'ico-sm')}</button>
-              <button class="btn btn-soft btn-ico" data-act="swap" data-uid="${Utils.esc(r.uid)}" title="Перенести Туда/Обратно">${Utils.ico('swap', 'ico-sm')}</button>
-              <button class="btn btn-del btn-ico" data-act="del" data-uid="${Utils.esc(r.uid)}" title="Удалить">${Utils.ico('trash', 'ico-sm')}</button>
-            </td>
-          </tr>`;
-        }).join('') + '</tbody></table></div>';
-    };
+        if(isPhone){
+          return head + '<div class="stop-cards">' + rows.map((r, i) => {
+            const tel = Utils.cleanPhone(r.phone);
+            return `<div class="stop-card ${r.done ? 'done' : ''}">
+              <div class="stop-top">
+                <span class="stop-num ${isRet ? 'ret' : ''}">${i + 1}</span>
+                <div style="flex:1">
+                  <div class="stop-addr" style="font-weight:800">${Utils.esc(r.address || r.name)}</div>
+                  <div class="sub">${Utils.esc(r.short_goal || '')} • ${badge(r)}</div>
+                  ${r.role ? `<span class="note-pill">${Utils.esc(r.role)}</span>` : ''}
+                </div>
+              </div>
+              <div class="stop-actions">
+                <label class="sub" style="font-weight:700">К времени:</label>
+                <input type="time" class="time-in" data-due="${Utils.esc(r.uid)}" value="${Utils.esc(r.due_time || '')}">
+                ${tel ? `<a class="btn btn-ok btn-ico" href="tel:${Utils.esc(tel)}">${Utils.ico('phone', 'ico-sm')}</a>` : ''}
+                <button class="btn btn-soft btn-ico" data-act="up" data-uid="${Utils.esc(r.uid)}" ${i === 0 ? 'disabled' : ''}>${Utils.ico('up', 'ico-sm')}</button>
+                <button class="btn btn-soft btn-ico" data-act="down" data-uid="${Utils.esc(r.uid)}" ${i === rows.length - 1 ? 'disabled' : ''}>${Utils.ico('down', 'ico-sm')}</button>
+                <button class="btn btn-soft btn-ico" data-act="swap" data-uid="${Utils.esc(r.uid)}">${Utils.ico('swap', 'ico-sm')}</button>
+                <button class="btn btn-del btn-ico" data-act="del" data-uid="${Utils.esc(r.uid)}">${Utils.ico('trash', 'ico-sm')}</button>
+              </div>
+            </div>`;
+          }).join('') + '</div>';
+        }
 
-    Utils.$('legsWrap').innerHTML = renderLeg(out, 'leg-out', 'ТУДА (утром)', false) + renderLeg(ret, 'leg-ret', 'ОБРАТНО (вечером)', true);
-    Utils.$('depTarget').innerHTML = App.ST.route.map((r, i) =>
-      `<option value="${i}">${i + 1}. [${r.leg_type === 'outbound' ? 'Туда' : 'Обр.'}] ${Utils.esc(r.short_goal || r.name)}</option>`
+        return head + `<div class="tbl-wrap"><table><thead><tr><th style="width:34px">№</th><th>Адрес и заметка</th><th>Цель</th><th style="width:110px">К времени</th><th>Плечо (дорога)</th><th style="width:205px">Действия</th></tr></thead><tbody>` +
+          rows.map((r, i) => {
+            const tel = Utils.cleanPhone(r.phone);
+            return `<tr class="${r.done ? 'done-row' : ''}">
+              <td><strong>${i + 1}</strong></td>
+              <td><strong>${Utils.esc(r.address || r.name)}</strong>${r.role ? `<div><span class="note-pill">${Utils.esc(r.role)}</span></div>` : ''}</td>
+              <td>${Utils.esc(r.short_goal || '')}</td>
+              <td><input type="time" class="time-in" data-due="${Utils.esc(r.uid)}" value="${Utils.esc(r.due_time || '')}" title="Если нужно успеть к точному времени"></td>
+              <td>${badge(r)}</td>
+              <td style="white-space:nowrap">
+                <button class="btn ${r.done ? 'btn-ok' : 'btn-soft'} btn-ico" data-act="done" data-uid="${Utils.esc(r.uid)}" title="Выполнено">${Utils.ico('check', 'ico-sm')}</button>
+                ${tel ? `<a class="btn btn-ok btn-ico" href="tel:${Utils.esc(tel)}" title="Позвонить: ${Utils.esc(r.phone)}">${Utils.ico('phone', 'ico-sm')}</a>` : ''}
+                <button class="btn btn-ya btn-ico" data-act="navOne" data-uid="${Utils.esc(r.uid)}" title="В Яндекс.Карты">${Utils.ico('nav', 'ico-sm')}</button>
+                <button class="btn btn-soft btn-ico" data-act="up" data-uid="${Utils.esc(r.uid)}" ${i === 0 ? 'disabled' : ''} title="Выше">${Utils.ico('up', 'ico-sm')}</button>
+                <button class="btn btn-soft btn-ico" data-act="down" data-uid="${Utils.esc(r.uid)}" ${i === rows.length - 1 ? 'disabled' : ''} title="Ниже">${Utils.ico('down', 'ico-sm')}</button>
+                <button class="btn btn-soft btn-ico" data-act="swap" data-uid="${Utils.esc(r.uid)}" title="Туда/Обратно">${Utils.ico('swap', 'ico-sm')}</button>
+                <button class="btn btn-del btn-ico" data-act="del" data-uid="${Utils.esc(r.uid)}" title="Удалить">${Utils.ico('trash', 'ico-sm')}</button>
+              </td>
+            </tr>`;
+          }).join('') + '</tbody></table></div>';
+      };
+
+      Utils.$('legsWrap').innerHTML = renderLeg(out, 'leg-out', 'ТУДА (утром)', false) + renderLeg(ret, 'leg-ret', 'ОБРАТНО (вечером)', true);
+    }
+
+    Utils.$('depTarget').innerHTML = all.map((r, i) =>
+      `<option value="${i}">${i + 1}. [${r.leg_type === 'outbound' ? 'Туда' : 'Обр.'}] ${Utils.esc(r.short_goal || r.name)}${r.due_time ? ' (к ' + r.due_time + ')' : ''}</option>`
     ).join('');
   },
 
+  // --- Подготовка GPS для маршрута ---
+  async ensureRouteGps(list){
+    App.syncRouteFromDb();
+    const missing = [], toSaveDb = [], byId = new Map(App.ST.points.map(p => [p.id, p]));
+    for(const p of list){
+      if(!Utils.hasValidGps(p)){
+        const c = await Geo.geocode(p.geo_address || p.address || p.name);
+        if(c){
+          p.lat = Number(c[0].toFixed(6)); p.lon = Number(c[1].toFixed(6));
+          const db = byId.get(p.point_id);
+          if(db && !Utils.hasValidGps(db)){ db.lat = p.lat; db.lon = p.lon; toSaveDb.push(db); }
+        }else{
+          p.lat = null; p.lon = null; missing.push(p.short_goal || p.name);
+        }
+      }
+    }
+    if(toSaveDb.length){ Api.upsertSharedPoints(toSaveDb).catch(()=>{}); App.renderDb(); App.renderPicker(); }
+    return missing;
+  },
+
+  // --- Подсчёт реальных отрезков OSRM и проверка сроков ---
+  async applyRoadMetrics(out, ret){
+    const useHome = Utils.$('useHomeCalc').checked;
+    const home = useHome ? App.getHiddenHome() : null;
+    const tf = App.trafficFactor;
+
+    let totalM = 0, totalSec = 0, homeBackInfo = '';
+    const startClockMin = Utils.parseTimeMin(Utils.$('sStart').value) || 420;
+    let earliestDepNeeded = null;
+
+    // 1. Туда (скрытый старт от дома)
+    out.forEach(p => { p.leg_info = Utils.hasValidGps(p) ? '—' : 'Нет GPS'; p.eta_note = ''; p.eta_warn = false; });
+    const outSeq = home ? [home, ...out] : out;
+    const outOff = home ? 1 : 0;
+    const r1 = await Geo.osrmRoute(outSeq);
+    if(r1.route){
+      totalM += r1.route.distance || 0;
+      totalSec += (r1.route.duration || 0) * tf;
+      let cumMin = 0;
+      for(let k = 1; k < r1.validIndices.length; k++){
+        const seqIdx = r1.validIndices[k];
+        const oIdx = seqIdx - outOff;
+        const leg = r1.route.legs && r1.route.legs[k - 1];
+        if(oIdx >= 0 && oIdx < out.length && leg){
+          const km = (leg.distance / 1000).toFixed(1);
+          const mins = Math.max(1, Math.round((leg.duration * tf) / 60));
+          cumMin += mins + (oIdx > 0 ? Math.round(CONFIG.STOP_SERVICE_SEC / 60) : 0);
+          out[oIdx].leg_info = (oIdx === 0 && home) ? `от дома: ${km} км • ${mins} мин` : `+${km} км • ${mins} мин`;
+          const due = Utils.parseTimeMin(out[oIdx].due_time);
+          if(due !== null){
+            const needDep = due - cumMin;
+            if(earliestDepNeeded === null || needDep < earliestDepNeeded) earliestDepNeeded = needDep;
+            if(startClockMin + cumMin > due){
+              out[oIdx].eta_note = `выехать к ${Utils.fmtMin(needDep)}`;
+              out[oIdx].eta_warn = true;
+            }else{
+              out[oIdx].eta_note = 'успеваем';
+              out[oIdx].eta_warn = false;
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Обратно (от последней точки "Туда" до скрытого Дома)
+    ret.forEach(p => { p.leg_info = Utils.hasValidGps(p) ? '—' : 'Нет GPS'; p.eta_note = ''; p.eta_warn = false; });
+    const lastOut = [...out].reverse().find(Utils.hasValidGps) || null;
+    const sameFirst = lastOut && ret[0] && (
+      (lastOut.point_id && ret[0].point_id === lastOut.point_id) ||
+      (Utils.hasValidGps(ret[0]) && Utils.haversineKm(lastOut, ret[0]) < 0.08)
+    );
+    const useAnchor = !!(lastOut && ret.length && !sameFirst);
+    const retSeq = [...(useAnchor ? [lastOut] : []), ...ret, ...(home && ret.length ? [home] : [])];
+    const retOff = useAnchor ? 1 : 0;
+    const r2 = await Geo.osrmRoute(retSeq);
+    if(r2.route){
+      totalM += r2.route.distance || 0;
+      totalSec += (r2.route.duration || 0) * tf;
+      for(let k = 1; k < r2.validIndices.length; k++){
+        const seqIdx = r2.validIndices[k];
+        const leg = r2.route.legs && r2.route.legs[k - 1];
+        if(!leg) continue;
+        const km = (leg.distance / 1000).toFixed(1);
+        const mins = Math.max(1, Math.round((leg.duration * tf) / 60));
+        if(home && ret.length && seqIdx === retSeq.length - 1){
+          homeBackInfo = `Возврат домой после последней точки: +${km} км • ~${mins} мин`;
+          continue;
+        }
+        const rIdx = seqIdx - retOff;
+        if(rIdx >= 0 && rIdx < ret.length){
+          ret[rIdx].leg_info = `+${km} км • ${mins} мин`;
+        }
+      }
+    }
+    if(sameFirst && ret[0]) ret[0].leg_info = 'старт обратно (на месте)';
+
+    return { totalKm: totalM / 1000, totalMins: Math.round(totalSec / 60), homeBackInfo, earliestDepNeeded };
+  },
+
   async optimizeRoute(){
-    if(App.ST.route.length < 2){ App.toast('Добавьте минимум 2 точки в маршрут', 'err'); return; }
-    Utils.$('btnOpt').disabled = true;
-    Utils.$('optMsg').textContent = 'Проверяем координаты (Ивановская обл.) и строим маршрут...';
+    if(App.ST.route.length < 1){ App.toast('Добавьте хотя бы одну точку', 'err'); return; }
+    Utils.$('btnOpt').disabled = true; Utils.$('btnRecalc').disabled = true;
+    Utils.$('optMsg').textContent = 'Запрашиваем матрицу реальных дорог и ищем быстрейший порядок...';
     try{
-      App.syncRouteFromDb();
-      const out = App.ST.route.filter(x => x.leg_type === 'outbound');
-      const ret = App.ST.route.filter(x => x.leg_type !== 'outbound');
-      const missing = [], toSaveDb = [], byId = new Map(App.ST.points.map(p => [p.id, p]));
+      const { out, ret } = App.getOrderedRoute();
+      const missing = await App.ensureRouteGps([...out, ...ret]);
+      const useHome = Utils.$('useHomeCalc').checked;
+      const home = useHome ? App.getHiddenHome() : null;
 
-      for(const p of [...out, ...ret]){
-        if(!Utils.hasValidGps(p)){
-          const c = await Geo.geocode(p.geo_address || p.address || p.name);
-          if(c){
-            p.lat = Number(c[0].toFixed(6)); p.lon = Number(c[1].toFixed(6));
-            const db = byId.get(p.point_id);
-            if(db && !Utils.hasValidGps(db)){ db.lat = p.lat; db.lon = p.lon; toSaveDb.push(db); }
-          }else{
-            p.lat = null; p.lon = null; missing.push(p.short_goal || p.name);
-          }
-        }
+      // Собираем единый список уникальных координат для OSRM Table API
+      const nodes = [];
+      const idxMap = new Map();
+      const addNode = obj => {
+        if(!obj || !Utils.hasValidGps(obj)) return -1;
+        const idx = nodes.length;
+        nodes.push({ lat: obj.lat, lon: obj.lon });
+        idxMap.set(obj, idx);
+        return idx;
+      };
+      const homeIdx = addNode(home);
+      out.forEach(p => addNode(p));
+      ret.forEach(p => addNode(p));
+
+      let o1 = out, o2 = ret;
+      if(nodes.length >= 2){
+        const mat = await Geo.osrmTable(nodes);
+        const startMin = Utils.parseTimeMin(Utils.$('sStart').value) || 420;
+        o1 = RoadOptimizer.optimizeLeg(out, mat, idxMap, homeIdx, -1, startMin, App.trafficFactor);
+        const lastOut = [...o1].reverse().find(Utils.hasValidGps) || null;
+        const lastOutIdx = lastOut ? idxMap.get(lastOut) : -1;
+        const endMin = Utils.parseTimeMin(Utils.$('sEnd').value) || 960;
+        o2 = RoadOptimizer.optimizeLeg(ret, mat, idxMap, lastOutIdx, homeIdx, Math.max(startMin, endMin - 180), App.trafficFactor);
       }
-      if(toSaveDb.length){ Api.upsertSharedPoints(toSaveDb).catch(()=>{}); App.renderDb(); App.renderPicker(); }
 
-      const mode = Utils.$('optMode').value || 'smart_local';
-      const fixStart = Utils.$('fixStart').checked, fixEnd = Utils.$('fixEnd').checked;
-      const o1 = Router.optLeg(out, fixStart, null, false, false, mode, fixEnd);
-      const lastOut = [...o1].reverse().find(Utils.hasValidGps) || (o1.length ? o1[o1.length - 1] : null);
-      const o2 = Router.optLeg(ret, false, lastOut, fixEnd || ret.some(x => x.is_home), true, mode, fixEnd);
-
-      o1.forEach(p => p.leg_info = Utils.hasValidGps(p) ? '—' : 'Нет GPS');
-      const r1 = await Geo.osrmRoute(o1);
-      if(r1.route){
-        for(let k = 1; k < r1.validIndices.length; k++){
-          const leg = r1.route.legs && r1.route.legs[k - 1];
-          if(leg) o1[r1.validIndices[k]].leg_info = `+${(leg.distance / 1000).toFixed(1)} км • ${Math.round(leg.duration / 60)} мин`;
-        }
-      }
-      if(o1[0] && o1[0].is_home) o1[0].leg_info = 'Старт';
-
-      o2.forEach(p => p.leg_info = Utils.hasValidGps(p) ? '—' : 'Нет GPS');
-      const same = lastOut && o2[0] && ((lastOut.point_id && o2[0].point_id === lastOut.point_id) || (Utils.hasValidGps(lastOut) && Utils.hasValidGps(o2[0]) && Utils.haversineKm(lastOut, o2[0]) < 0.08));
-      const useAnchor = !!(lastOut && Utils.hasValidGps(lastOut) && o2.length && !same);
-      const r2 = await Geo.osrmRoute(useAnchor ? [lastOut, ...o2] : o2);
-      const off = useAnchor ? 1 : 0;
-      if(r2.route){
-        for(let k = 1; k < r2.validIndices.length; k++){
-          const idx = r2.validIndices[k] - off;
-          if(idx < 0 || idx >= o2.length) continue;
-          const leg = r2.route.legs && r2.route.legs[k - 1];
-          if(leg){
-            const txt = `+${(leg.distance / 1000).toFixed(1)} км • ${Math.round(leg.duration / 60)} мин`;
-            o2[idx].leg_info = (idx === o2.length - 1 && o2[idx].is_home) ? `Финиш (${txt})` : txt;
-          }
-        }
-      }
-      if(same && o2[0] && !o2[0].is_home) o2[0].leg_info = 'Старт обратно';
-
+      App.pushUndo();
+      const stats = await App.applyRoadMetrics(o1, o2);
       App.ST.route = [...o1, ...o2];
       App.renderRoute(); App.saveDraft();
 
-      const km = (((r1.route && r1.route.distance) || 0) + ((r2.route && r2.route.distance) || 0)) / 1000;
-      const mins = Math.round((((r1.route && r1.route.duration) || 0) + ((r2.route && r2.route.duration) || 0)) / 60);
-      let msg = `Готово: ${km.toFixed(1)} км • около ${mins} мин в пути`;
+      let msg = `Оптимальный маршрут: ${stats.totalKm.toFixed(1)} км • ~${stats.totalMins} мин`;
+      if(stats.earliestDepNeeded !== null) msg += ` • Выехать из дома не позже ${Utils.fmtMin(stats.earliestDepNeeded)}`;
       if(missing.length){
-        msg += ` | Нет GPS: ${missing.join(', ')} (укажите в разделе «База»)`;
-        App.toast(`Нет GPS: ${missing.join(', ')}`, 'err');
-      }else App.toast('Маршрут построен', 'ok');
+        msg += ` | Нет GPS: ${missing.join(', ')}`;
+        App.toast(`Нет GPS: ${missing.join(', ')} — укажите на карте в «Базе»`, 'err');
+      }else App.toast('Оптимальный маршрут построен по дорогам', 'ok');
       Utils.$('optMsg').textContent = msg;
+      Utils.$('homeFooterMsg').textContent = stats.homeBackInfo;
     }catch(e){
       Utils.$('optMsg').textContent = 'Ошибка: ' + e.message;
       App.toast('Ошибка: ' + e.message, 'err');
-    }finally{ Utils.$('btnOpt').disabled = false; }
+    }finally{ Utils.$('btnOpt').disabled = false; Utils.$('btnRecalc').disabled = false; }
+  },
+
+  async recalcCurrentOrder(){
+    if(App.ST.route.length < 1){ App.toast('Маршрут пуст', 'err'); return; }
+    Utils.$('btnOpt').disabled = true; Utils.$('btnRecalc').disabled = true;
+    Utils.$('optMsg').textContent = 'Пересчитываем реальные километры и время для вашего порядка...';
+    try{
+      const { out, ret } = App.getOrderedRoute();
+      const missing = await App.ensureRouteGps([...out, ...ret]);
+      const stats = await App.applyRoadMetrics(out, ret);
+      App.ST.route = [...out, ...ret];
+      App.renderRoute(); App.saveDraft();
+
+      let msg = `Ваш порядок: ${stats.totalKm.toFixed(1)} км • ~${stats.totalMins} мин`;
+      if(stats.earliestDepNeeded !== null) msg += ` • Выехать из дома не позже ${Utils.fmtMin(stats.earliestDepNeeded)}`;
+      if(missing.length) msg += ` | Нет GPS: ${missing.join(', ')}`;
+      Utils.$('optMsg').textContent = msg;
+      Utils.$('homeFooterMsg').textContent = stats.homeBackInfo;
+      App.toast('Километраж пересчитан без изменения порядка', 'ok');
+    }catch(e){
+      Utils.$('optMsg').textContent = 'Ошибка: ' + e.message;
+      App.toast('Ошибка: ' + e.message, 'err');
+    }finally{ Utils.$('btnOpt').disabled = false; Utils.$('btnRecalc').disabled = false; }
   },
 
   async calcDepart(){
+    const { all } = App.getOrderedRoute();
     const idx = parseInt(Utils.$('depTarget').value, 10);
-    const sub = App.ST.route.slice(0, idx + 1);
-    if(sub.length < 2){ App.toast('Добавьте Дом в старт перед нужной точкой', 'err'); return; }
+    if(isNaN(idx) || !all[idx]){ App.toast('Выберите точку', 'err'); return; }
+    const home = App.getHiddenHome();
+    if(!home){ App.toast('Укажите координаты дома в разделе «Дом и авто»', 'err'); return; }
+
     Utils.$('btnDep').disabled = true;
     try{
-      for(const p of sub){
-        if(!Utils.hasValidGps(p)){ const c = await Geo.geocode(p.geo_address || p.address || p.name); if(c){ p.lat = c[0]; p.lon = c[1]; } }
-      }
+      const sub = [home, ...all.slice(0, idx + 1)];
+      await App.ensureRouteGps(sub.slice(1));
       const res = await Geo.osrmRoute(sub);
-      if(!res.route){ App.toast('Нет GPS у точек маршрута', 'err'); return; }
-      const mins = Math.round(res.route.duration / 60), km = (res.route.distance / 1000).toFixed(1);
+      if(!res.route){ App.toast('У выбранных точек нет GPS', 'err'); return; }
+      const driveMin = Math.round((res.route.duration * App.trafficFactor) / 60);
+      const stopsMin = idx * Math.round(CONFIG.STOP_SERVICE_SEC / 60);
+      const km = (res.route.distance / 1000).toFixed(1);
       const buf = Math.max(0, parseInt(Utils.$('depBuf').value, 10) || 0);
-      const [hh, mm] = (Utils.$('depTime').value || '09:00').split(':').map(Number);
-      const t = ((hh * 60 + mm) - (mins + buf) + 4320) % 1440;
-      const out = `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`;
+      const due = Utils.parseTimeMin(Utils.$('depTime').value) || 540;
+      const dep = Utils.fmtMin(due - (driveMin + stopsMin + buf));
+      const tfLabel = App.trafficFactor === 1 ? 'свободно' : App.trafficFactor === 1.35 ? 'час пик' : 'снег/гололёд';
       Utils.$('depOut').style.display = 'block';
-      Utils.$('depOut').innerHTML = `Выехать из дома в <strong>${out}</strong> (дорога ~${mins} мин, ${km} км + запас ${buf} мин).`;
+      Utils.$('depOut').innerHTML = `Выехать из дома в <strong>${dep}</strong> (дорога ~${driveMin} мин [${tfLabel}] + остановки ${stopsMin} мин + запас ${buf} мин • ${km} км).`;
     }catch(e){ App.toast('Ошибка: ' + e.message, 'err'); }
     finally{ Utils.$('btnDep').disabled = false; }
   },
 
-  // --- Карты и отправка на телефон ---
+  // --- Карты и отправка ---
   getScopeList(scope){
-    if(scope === 'outbound') return App.ST.route.filter(x => x.leg_type === 'outbound');
-    if(scope === 'return') return App.ST.route.filter(x => x.leg_type !== 'outbound');
-    return App.ST.route;
+    const { out, ret, all } = App.getOrderedRoute();
+    return scope === 'outbound' ? out : scope === 'return' ? ret : all;
   },
   buildMapsUrl(scope){
-    const pts = App.getScopeList(scope).map(x => {
+    const list = App.getScopeList(scope);
+    if(!list.length) return null;
+    const pts = list.map(x => {
       if(Utils.hasValidGps(x)) return `${x.lat},${x.lon}`;
       const a = x.geo_address || x.address || x.name || '';
       return a ? encodeURIComponent(/ивановск/i.test(a) ? a : 'Ивановская область, ' + a) : '';
     }).filter(Boolean);
-    return pts.length >= 2 ? `https://yandex.ru/maps/?rtext=${pts.join('~')}&rtt=auto` : null;
+    if(!pts.length) return null;
+    // На телефоне ставим ведущую ~ (от текущего GPS машины); на ПК при включённом доме — от дома
+    if(App.activeDevice === 'phone') return `https://yandex.ru/maps/?rtext=~${pts.join('~')}&rtt=auto`;
+    const home = Utils.$('useHomeCalc').checked ? App.getHiddenHome() : null;
+    if(home && scope !== 'return') pts.unshift(`${home.lat},${home.lon}`);
+    if(home && scope !== 'outbound') pts.push(`${home.lat},${home.lon}`);
+    return pts.length >= 2 ? `https://yandex.ru/maps/?rtext=${pts.join('~')}&rtt=auto` : `https://yandex.ru/maps/?rtext=~${pts[0]}&rtt=auto`;
   },
   buildShareText(scope){
     const url = App.buildMapsUrl(scope); if(!url) return null;
-    const names = { all: 'Маршрут на день', outbound: 'Маршрут ТУДА', return: 'Маршрут ОБРАТНО' };
-    const lines = App.getScopeList(scope).map((p, i) => `${i + 1}. ${p.short_goal || p.name} — ${p.address || p.name}`);
+    const names = { all: 'Маршрутный лист на день', outbound: 'Маршрут ТУДА', return: 'Маршрут ОБРАТНО' };
+    const lines = App.getScopeList(scope).map((p, i) => `${i + 1}. ${p.short_goal || p.name}${p.due_time ? ' (к ' + p.due_time + ')' : ''} — ${p.address || p.name}`);
     return `${names[scope]} (${Utils.$('sDate').value || Utils.todayStr()}):\n${lines.join('\n')}\n\nЯндекс.Карты:\n${url}`;
   },
   openMaps(scope){
     const url = App.buildMapsUrl(scope);
-    if(!url){ App.toast('Нужно минимум 2 точки для маршрута', 'err'); return; }
+    if(!url){ App.toast('Добавьте хотя бы одну точку', 'err'); return; }
     window.open(url, '_blank');
   },
   openLinkModal(){
-    Utils.$('lOut').textContent = App.getScopeList('outbound').length + ' точек';
-    Utils.$('lAll').textContent = App.ST.route.length + ' точек';
-    Utils.$('lRet').textContent = App.getScopeList('return').length + ' точек';
+    const { out, ret, all } = App.getOrderedRoute();
+    Utils.$('lOut').textContent = out.length + ' точек';
+    Utils.$('lAll').textContent = all.length + ' точек';
+    Utils.$('lRet').textContent = ret.length + ' точек';
     Utils.$('linkModal').classList.add('open');
   },
   closeLink(){ Utils.$('linkModal').classList.remove('open'); },
   async copyScope(scope){
     const txt = App.buildShareText(scope);
-    if(!txt){ App.toast('Недостаточно точек', 'err'); return; }
+    if(!txt){ App.toast('Маршрут пуст', 'err'); return; }
     if(await Utils.copyText(txt)) App.toast('Маршрут и ссылка скопированы', 'ok');
   },
   shareMessenger(kind, scope){
     const txt = App.buildShareText(scope);
-    if(!txt){ App.toast('Недостаточно точек', 'err'); return; }
+    if(!txt){ App.toast('Маршрут пуст', 'err'); return; }
     const link = kind === 'tg'
       ? `https://t.me/share/url?url=${encodeURIComponent(App.buildMapsUrl(scope))}&text=${encodeURIComponent(txt)}`
       : `https://wa.me/?text=${encodeURIComponent(txt)}`;
@@ -1769,26 +1981,24 @@ const App = {
   },
 
   // --- Разовая точка ---
-  openCustomPt(){ Utils.$('pmAddr').value = ''; Utils.$('pmGoal').value = ''; Utils.$('pmGeo').value = ''; Utils.$('ptModal').classList.add('open'); },
+  openCustomPt(){ Utils.$('pmAddr').value = ''; Utils.$('pmGoal').value = ''; Utils.$('pmDue').value = ''; Utils.$('ptModal').classList.add('open'); },
   closePt(){ Utils.$('ptModal').classList.remove('open'); },
   savePt(){
     const addr = Utils.$('pmAddr').value.trim();
     if(!addr){ App.toast('Укажите адрес', 'err'); return; }
     App.pend = {
       id: 'c_' + Date.now(), category: Utils.$('pmCat').value, name: addr,
-      short_goal: Utils.$('pmGoal').value.trim() || 'Точка', address: addr,
-      geo_address: Utils.$('pmGeo').value.trim() || addr, role: '', phone: '', lat: null, lon: null
+      short_goal: Utils.$('pmGoal').value.trim() || 'Точка', address: addr, geo_address: addr,
+      due_time: Utils.$('pmDue').value || '', role: '', phone: '', lat: null, lon: null
     };
     App.addDir(Utils.$('pmLeg').value); App.closePt();
   },
 
-  // --- Смена и архив ---
+  // --- Смена, Архив и Excel ---
   calcHours(){
-    const m1 = /^(\d{1,2}):(\d{2})$/.exec(Utils.$('sStart').value.trim());
-    const m2 = /^(\d{1,2}):(\d{2})$/.exec(Utils.$('sEnd').value.trim());
-    if(!m1 || !m2) return;
-    let diff = (+m2[1] * 60 + +m2[2]) - (+m1[1] * 60 + +m1[2]);
-    if(diff < 0) diff += 1440;
+    const a = Utils.parseTimeMin(Utils.$('sStart').value), b = Utils.parseTimeMin(Utils.$('sEnd').value);
+    if(a === null || b === null) return;
+    let diff = b - a; if(diff < 0) diff += 1440;
     Utils.$('sHours').value = (diff / 60).toFixed(1).replace(/\.0$/, '');
   },
   calcKm(){
@@ -1798,30 +2008,26 @@ const App = {
       const km = b - a;
       Utils.$('kmOut').value = km.toFixed(1) + ' км';
       Utils.$('fEst').value = ((km * norm) / 100).toFixed(1) + ' л';
-    }else{
-      Utils.$('kmOut').value = '—'; Utils.$('fEst').value = '—';
-    }
+    }else{ Utils.$('kmOut').value = '—'; Utils.$('fEst').value = '—'; }
   },
   calcFuel(){
     const l = Utils.parseNum(Utils.$('fLit').value), p = Utils.parseNum(Utils.$('fPrice').value);
     if(l !== null && p !== null) Utils.$('fCost').value = (l * p).toFixed(2);
   },
   carryOverOdo(){
-    const last = App.ST.shifts.find(s => s.odo_end != null);
-    if(!last) return;
-    Utils.$('odo1').value = last.odo_end;
-    Utils.$('btnCarryOdo').style.display = 'none';
-    App.calcKm(); App.saveDraft();
-    App.toast(`Подставлен одометр ${last.odo_end} км`, 'ok');
+    const last = App.ST.shifts.find(s => s.odo_end != null); if(!last) return;
+    Utils.$('odo1').value = last.odo_end; Utils.$('btnCarryOdo').style.display = 'none';
+    App.calcKm(); App.saveDraft(); App.toast(`Подставлен одометр ${last.odo_end} км`, 'ok');
   },
   async saveShift(){
     Utils.$('btnSaveShift').disabled = true;
+    const { all } = App.getOrderedRoute();
     const row = {
       user_id: Api.user.id, shift_date: Utils.$('sDate').value.trim() || Utils.todayStr(),
       start_time: Utils.$('sStart').value.trim(), end_time: Utils.$('sEnd').value.trim(), hours: Utils.$('sHours').value.trim(),
       odo_start: Utils.parseNum(Utils.$('odo1').value), odo_end: Utils.parseNum(Utils.$('odo2').value),
       fuel_liters: Utils.parseNum(Utils.$('fLit').value), fuel_price: Utils.parseNum(Utils.$('fPrice').value), fuel_cost: Utils.parseNum(Utils.$('fCost').value),
-      route_json: App.ST.route
+      route_json: all
     };
     try{
       await Api.rest('user_shifts', { method: 'POST', headers: { 'Prefer': 'return=minimal' }, body: JSON.stringify(row) });
@@ -1839,7 +2045,7 @@ const App = {
         <td>${Utils.esc(s.hours || '—')}</td>
         <td>${(s.odo_start != null && s.odo_end != null) ? (s.odo_end - s.odo_start).toFixed(1) + ' км' : '—'}</td>
         <td>${s.fuel_liters ? s.fuel_liters + ' л / ' + (s.fuel_cost || '') + ' руб.' : '—'}</td>
-        <td>${Array.isArray(s.route_json) ? s.route_json.length : 0}</td>
+        <td>${Array.isArray(s.route_json) ? s.route_json.filter(x => !x.is_home).length : 0}</td>
         <td style="white-space:nowrap">
           <button class="btn btn-soft btn-sm" data-act="loadShift" data-idx="${idx}">Открыть</button>
           ${s.id ? `<button class="btn btn-del btn-sm" data-act="delShift" data-id="${Utils.esc(s.id)}">${Utils.ico('trash', 'ico-sm')}</button>` : ''}
@@ -1849,7 +2055,7 @@ const App = {
   loadShiftRoute(idx){
     const s = App.ST.shifts[idx]; if(!s || !Array.isArray(s.route_json)) return;
     App.pushUndo();
-    App.ST.route = s.route_json.map((x, i) => ({ ...x, uid: 'ld_' + Date.now() + '_' + i, done: false }));
+    App.ST.route = s.route_json.filter(x => !x.is_home).map((x, i) => ({ ...x, uid: 'ld_' + Date.now() + '_' + i, done: false }));
     App.syncRouteFromDb(); App.renderRoute(); App.saveDraft(); App.goPage('route');
     App.toast('Маршрут загружен из архива', 'ok');
   },
@@ -1863,20 +2069,27 @@ const App = {
   },
   exportShiftExcel(){
     if(typeof XLSX === 'undefined'){ App.toast('Библиотека Excel не загрузилась', 'err'); return; }
-    const rows = App.ST.route.map((r, i) => ({
-      '№': i + 1, 'Плечо': r.leg_type === 'outbound' ? 'Туда' : 'Обратно',
-      'Адрес': r.address || r.name, 'Цель': r.short_goal || '', 'Плечо / время': r.leg_info || ''
+    const { all } = App.getOrderedRoute();
+    const rows = all.map((r, i) => ({
+      '№': i + 1,
+      'Этап': r.leg_type === 'outbound' ? 'Туда' : 'Обратно',
+      'Адрес': r.address || r.name,
+      'Врач / Цель': r.short_goal || '',
+      'К времени': r.due_time || '',
+      'Плечо': r.leg_info || ''
     }));
     const info = [{
-      'Дата': Utils.$('sDate').value || Utils.todayStr(), 'Водитель': App.ST.profile.driver_short || '',
+      'Дата': Utils.$('sDate').value || Utils.todayStr(),
+      'Водитель': App.ST.profile.driver_short || '',
       'Авто': `${App.ST.profile.car_model || ''} ${App.ST.profile.car_plate || ''}`.trim(),
       'Начало': Utils.$('sStart').value, 'Конец': Utils.$('sEnd').value, 'Часы': Utils.$('sHours').value,
       'Одометр старт': Utils.$('odo1').value, 'Одометр финиш': Utils.$('odo2').value,
-      'Пробег': Utils.$('kmOut').value, 'Расход по норме': Utils.$('fEst').value,
-      'Заправлено, л': Utils.$('fLit').value, 'Сумма, руб.': Utils.$('fCost').value
+      'Пробег': Utils.$('kmOut').value, 'Норма л/100': Utils.$('fNorm').value,
+      'Расход по норме': Utils.$('fEst').value, 'Заправлено, л': Utils.$('fLit').value,
+      'Цена за 1 л': Utils.$('fPrice').value, 'Сумма, руб.': Utils.$('fCost').value
     }];
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Маршрут');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows), 'Маршрутный лист');
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(info), 'Смена');
     XLSX.writeFile(wb, `Kislorod_${(Utils.$('sDate').value || Utils.todayStr()).replace(/\./g, '-')}.xlsx`);
   },
@@ -1895,7 +2108,7 @@ const App = {
     Utils.$('dbList').innerHTML = rows.map(p => {
       let g = '<span class="gps-bad">нет GPS</span>';
       if(Utils.hasValidGps(p)) g = '<span class="gps-ok">GPS OK</span>';
-      else if(Utils.hasCoords(p)) g = '<span class="gps-bad">GPS вне области</span>';
+      else if(Utils.hasCoords(p)) g = '<span class="gps-bad">Вне области!</span>';
       else if(!(p.address || p.geo_address)) g = '<span class="sub">нет адреса</span>';
       return `<div class="item" data-act="editDb" data-id="${Utils.esc(p.id)}">
         <div><div style="font-weight:700">${Utils.esc(p.name)}</div><div class="sub">${Utils.esc(p.category)} • ${Utils.esc(p.address || 'адрес не указан')} • ${g}</div></div>
@@ -1909,7 +2122,7 @@ const App = {
       return;
     }
     const targets = App.ST.points.filter(p => (p.geo_address || p.address) && !Utils.hasValidGps(p));
-    if(!targets.length){ App.toast('У всех записей с адресами уже есть GPS!', 'ok'); return; }
+    if(!targets.length){ App.toast('У всех адресов уже есть корректный GPS!', 'ok'); return; }
 
     App.batchRunning = true;
     Utils.$('btnBatchGps').textContent = 'Остановить поиск';
@@ -1925,20 +2138,27 @@ const App = {
           try{ await Api.upsertSharedPoints(queue); App.setSyncState('ok'); }catch(e){ App.setSyncState('err', e.message); }
           queue = []; App.saveLocalCache(); App.renderDb(); App.renderPicker();
         }
-      }else failed++;
+      }else{
+        // Если там раньше лежали битые координаты из другой области — очищаем их
+        if(Utils.hasCoords(p) && !Utils.isInIvanovo(p.lat, p.lon)){
+          p.lat = null; p.lon = null; queue.push(p);
+        }
+        failed++;
+      }
       await Utils.sleep(160);
     }
     if(queue.length){ try{ await Api.upsertSharedPoints(queue); App.setSyncState('ok'); }catch(e){ App.setSyncState('err', e.message); } }
     App.batchRunning = false;
     Utils.$('btnBatchGps').innerHTML = Utils.ico('globe', 'ico-sm') + ' Найти GPS для всех';
     App.syncRouteFromDb(); App.saveLocalCache(); App.renderDb(); App.renderPicker(); App.renderRoute();
-    Utils.$('batchGpsMsg').textContent = `Завершено: проверено ${done}, найдено GPS: ${found}, осталось вручную: ${failed}.`;
+    Utils.$('batchGpsMsg').textContent = `Готово: проверено ${done}, найдено GPS: ${found}, указать на карте вручную: ${failed}.`;
     App.toast(`Найдено GPS: ${found} из ${done}`, found ? 'ok' : 'err');
   },
   newDb(){
     App.editId = null;
     ['fName','fShort','fAddr','fRole','fPhone','fGeo','fLat','fLon'].forEach(id => Utils.$(id).value = '');
     Utils.$('fCat').value = 'Врач'; Utils.$('btnDelDb').style.display = 'none';
+    MiniMap.ensureDbMap(); MiniMap.setDbPin(null, null, true);
   },
   editDb(id){
     const p = App.ST.points.find(x => x.id === id); if(!p) return;
@@ -1949,6 +2169,8 @@ const App = {
     Utils.$('fPhone').value = p.phone || ''; Utils.$('fGeo').value = p.geo_address || '';
     Utils.$('fLat').value = p.lat != null ? p.lat : ''; Utils.$('fLon').value = p.lon != null ? p.lon : '';
     Utils.$('btnDelDb').style.display = 'inline-flex';
+    MiniMap.ensureDbMap();
+    MiniMap.setDbPin(p.lat, p.lon, true);
   },
   openYandexSearch(){
     const q = Utils.$('fGeo').value.trim() || Utils.$('fAddr').value.trim() || Utils.$('fName').value.trim();
@@ -1961,8 +2183,11 @@ const App = {
     Utils.$('btnGeoDb').disabled = true;
     try{
       const c = await Geo.geocode(q);
-      if(c){ Utils.$('fLat').value = c[0].toFixed(6); Utils.$('fLon').value = c[1].toFixed(6); App.toast('GPS найден (Ивановская обл.)', 'ok'); }
-      else App.toast('Не найдено — откройте Яндекс.Карты и скопируйте GPS вручную', 'err');
+      if(c){
+        Utils.$('fLat').value = c[0].toFixed(6); Utils.$('fLon').value = c[1].toFixed(6);
+        MiniMap.setDbPin(c[0], c[1], true);
+        App.toast('GPS найден (Ивановская обл.)', 'ok');
+      }else App.toast('Не найдено — просто кликните по дому на мини-карте выше', 'err');
     }finally{ Utils.$('btnGeoDb').disabled = false; }
   },
   async saveDb(){
@@ -1972,7 +2197,8 @@ const App = {
     const lat = Utils.parseCoord(rLa, -90, 90), lon = Utils.parseCoord(rLo, -180, 180);
     if((rLa && lat === null) || (rLo && lon === null)){ App.toast('Некорректные координаты GPS', 'err'); return; }
     if(lat !== null && lon !== null && !Utils.isInIvanovo(lat, lon)){
-      if(!confirm('Эти координаты находятся за пределами Ивановской области. Всё равно сохранить?')) return;
+      App.toast('Координаты за пределами Ивановской области — исправьте точку на карте', 'err');
+      return;
     }
     const obj = Utils.normalizePoint({
       id: App.editId || ('pt_' + Date.now()), category: Utils.$('fCat').value, name,
@@ -2000,7 +2226,7 @@ const App = {
       await Api.rest(`shared_points?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
       App.ST.points = App.ST.points.filter(x => x.id !== id);
       App.saveLocalCache(); App.renderDb(); App.renderPicker(); App.newDb();
-      App.setSyncState('ok'); App.toast('Удалено из общей базы', 'ok');
+      App.setSyncState('ok'); App.toast('Удалено', 'ok');
     }catch(e){ App.setSyncState('err', e.message); App.toast('Ошибка: ' + e.message, 'err'); }
     finally{ Utils.$('btnDelDb').disabled = false; }
   },
@@ -2027,16 +2253,17 @@ const App = {
         const imp = [];
         raw.forEach((r, idx) => {
           const get = ks => { for(const k of ks){ for(const rk of Object.keys(r)){ if(rk.trim().toLowerCase() === k) return String(r[rk] ?? '').trim(); } } return ''; };
-          const name = get(['фио / название', 'фио', 'название', 'name', 'имя']);
-          if(!name) return;
-          imp.push(Utils.normalizePoint({
+          const name = get(['фио / название', 'фио', 'название', 'name', 'имя']); if(!name) return;
+          const pt = Utils.normalizePoint({
             id: get(['id']) || ('xl_' + Date.now() + '_' + idx),
             category: get(['категория', 'category', 'тип']) || 'Врач', name,
             short_goal: get(['кратко / цель', 'цель', 'кратко', 'short_goal']) || name.split(' ')[0],
             address: get(['адрес', 'address']), role: get(['примечание', 'роль', 'комментарий', 'role']),
             phone: get(['телефон', 'тел', 'phone']), geo_address: get(['адрес для карт', 'geo_address']) || get(['адрес', 'address']),
             lat: get(['широта', 'lat']), lon: get(['долгота', 'lon', 'lng'])
-          }, idx));
+          }, idx);
+          if(pt.lat !== null && pt.lon !== null && !Utils.isInIvanovo(pt.lat, pt.lon)){ pt.lat = null; pt.lon = null; }
+          imp.push(pt);
         });
         if(!imp.length){ App.toast('Не найдены строки с колонкой «ФИО / Название»', 'err'); return; }
         const byKey = new Map(App.ST.points.map(x => [Utils.pointKey(x), x.id]));
@@ -2058,7 +2285,7 @@ const App = {
     reader.readAsArrayBuffer(file);
   },
 
-  // --- Единое делегирование кликов (безопасно для любых кавычек в данных) ---
+  // --- События ---
   bindEvents(){
     document.addEventListener('click', e => {
       const el = e.target.closest('[data-act]');
@@ -2076,13 +2303,16 @@ const App = {
       else if(act === 'loadShift') App.loadShiftRoute(idx);
       else if(act === 'delShift') App.deleteShift(id);
     });
+    document.addEventListener('change', e => {
+      const dueEl = e.target.closest('[data-due]');
+      if(dueEl) App.setDueTime(dueEl.dataset.due, dueEl.value);
+    });
     window.addEventListener('resize', () => App.applyDeviceMode());
     window.addEventListener('online', () => App.flushDraftNow());
     document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') App.flushDraftNow(); });
   },
 
   init(){
-    // Очистка старых PWA-кэшей при обновлении версии
     try{
       if(localStorage.getItem('kislorod_app_ver') !== CONFIG.APP_VER){
         localStorage.setItem('kislorod_app_ver', CONFIG.APP_VER);
@@ -2096,6 +2326,7 @@ const App = {
     }catch{}
 
     document.querySelectorAll('[data-ico]').forEach(el => { el.innerHTML = Utils.ico(el.getAttribute('data-ico')); });
+    document.querySelectorAll('#trafficSeg button').forEach(b => b.classList.toggle('active', parseFloat(b.dataset.tf) === App.trafficFactor));
     App.bindEvents();
     App.applyDeviceMode();
 
